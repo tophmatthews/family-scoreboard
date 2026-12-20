@@ -274,10 +274,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .lane{display:grid;gap:4px}
 .lane .top{display:flex;justify-content:space-between;gap:10px;font-size:24px}
 .lane .top b{font-weight:400}
-.track{position:relative;height:34px;background:#1b1842;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#2e2a63 30px 33px);overflow:hidden}
+.track{position:relative;height:40px;background:#1b1842;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#2e2a63 30px 33px);overflow:hidden}
 .track .flag{position:absolute;right:0;top:0;bottom:0;width:14px;background-image:repeating-conic-gradient(#ece9ff 0 25%,#0b0a1c 0 50%);background-size:7px 7px}
-.car{position:absolute;top:5px;width:39px;height:24px;transition:left .6s steps(6)}
-.car::before{content:'';position:absolute;left:0;top:0;width:3px;height:3px;box-shadow:12px 0px 0 var(--c),15px 0px 0 var(--c),18px 0px 0 var(--c),21px 0px 0 var(--c),24px 0px 0 var(--c),9px 3px 0 var(--c),12px 3px 0 #bdf6ff,15px 3px 0 #bdf6ff,18px 3px 0 #bdf6ff,21px 3px 0 var(--c),24px 3px 0 var(--c),27px 3px 0 var(--c),0px 6px 0 var(--c),3px 6px 0 var(--c),9px 6px 0 var(--c),12px 6px 0 #bdf6ff,15px 6px 0 #bdf6ff,18px 6px 0 #bdf6ff,21px 6px 0 var(--c),24px 6px 0 var(--c),27px 6px 0 var(--c),30px 6px 0 var(--c),0px 9px 0 var(--c),3px 9px 0 var(--c),6px 9px 0 var(--c),9px 9px 0 var(--c),12px 9px 0 var(--c),15px 9px 0 var(--c),18px 9px 0 var(--c),21px 9px 0 var(--c),24px 9px 0 var(--c),27px 9px 0 var(--c),30px 9px 0 var(--c),33px 9px 0 var(--c),36px 9px 0 #fff7c2,0px 12px 0 #ff6b6b,3px 12px 0 var(--c),6px 12px 0 var(--c),9px 12px 0 var(--c),12px 12px 0 var(--c),15px 12px 0 var(--c),18px 12px 0 var(--c),21px 12px 0 var(--c),24px 12px 0 var(--c),27px 12px 0 var(--c),30px 12px 0 var(--c),33px 12px 0 var(--c),36px 12px 0 var(--c),3px 15px 0 #000,6px 15px 0 #000,9px 15px 0 #000,27px 15px 0 #000,30px 15px 0 #000,33px 15px 0 #000,3px 18px 0 #000,6px 18px 0 #a7a2d4,9px 18px 0 #000,27px 18px 0 #000,30px 18px 0 #a7a2d4,33px 18px 0 #000,6px 21px 0 #000,30px 21px 0 #000}
+.car{position:absolute;top:4px;width:52px;height:32px;transition:left .6s steps(6)}
+.car::before{content:'';position:absolute;left:0;top:0;width:4px;height:4px;box-shadow:16px 0px 0 var(--c),20px 0px 0 var(--c),24px 0px 0 var(--c),28px 0px 0 var(--c),32px 0px 0 var(--c),12px 4px 0 var(--c),16px 4px 0 #bdf6ff,20px 4px 0 #bdf6ff,24px 4px 0 #bdf6ff,28px 4px 0 var(--c),32px 4px 0 var(--c),36px 4px 0 var(--c),0px 8px 0 var(--c),4px 8px 0 var(--c),12px 8px 0 var(--c),16px 8px 0 #bdf6ff,20px 8px 0 #bdf6ff,24px 8px 0 #bdf6ff,28px 8px 0 var(--c),32px 8px 0 var(--c),36px 8px 0 var(--c),40px 8px 0 var(--c),0px 12px 0 var(--c),4px 12px 0 var(--c),8px 12px 0 var(--c),12px 12px 0 var(--c),16px 12px 0 var(--c),20px 12px 0 var(--c),24px 12px 0 var(--c),28px 12px 0 var(--c),32px 12px 0 var(--c),36px 12px 0 var(--c),40px 12px 0 var(--c),44px 12px 0 var(--c),48px 12px 0 #fff7c2,0px 16px 0 #ff6b6b,4px 16px 0 var(--c),8px 16px 0 var(--c),12px 16px 0 var(--c),16px 16px 0 var(--c),20px 16px 0 var(--c),24px 16px 0 var(--c),28px 16px 0 var(--c),32px 16px 0 var(--c),36px 16px 0 var(--c),40px 16px 0 var(--c),44px 16px 0 var(--c),48px 16px 0 var(--c),4px 20px 0 #000,8px 20px 0 #000,12px 20px 0 #000,36px 20px 0 #000,40px 20px 0 #000,44px 20px 0 #000,4px 24px 0 #000,8px 24px 0 #a7a2d4,12px 24px 0 #000,36px 24px 0 #000,40px 24px 0 #a7a2d4,44px 24px 0 #000,8px 28px 0 #000,40px 28px 0 #000}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tabs button{min-height:44px;padding:0 12px;font-size:11px;color:var(--sup);background:transparent;box-shadow:inset 0 0 0 3px var(--sup)}
 .tabs button[aria-selected=true]{background:var(--sup);color:#0b0a1c}
@@ -699,7 +699,7 @@ function renderRace() {
   const max = Math.max(1, ...list.map(p => p.pts));
   $('lanes').innerHTML = list.map(p => `<div class="lane" style="--c:${colorFor(p.name)}">
     <div class="top"><b style="color:var(--c)">${esc(p.name)}</b><span>${plural(p.pts, 'pt')} · ${plural(p.dayWins, 'day win')}</span></div>
-    <div class="track"><span class="flag"></span><span class="car" role="img" aria-label="${esc(p.name)}'s car" style="left:calc(${(p.pts / max * 100).toFixed(1)}% * 0.86)"></span></div>
+    <div class="track"><span class="flag"></span><span class="car" role="img" aria-label="${esc(p.name)}'s car" style="left:calc((100% - 70px) * ${(p.pts / max).toFixed(3)})"></span></div>
   </div>`).join('');
 }
 function streakInfo() {
