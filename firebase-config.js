@@ -11,4 +11,4 @@ export const firebaseConfig = {
 
 // Google Cloud Fraud Defense (reCAPTCHA Enterprise) *site* key (public), used by Firebase App Check so photo reading is allowed.
 // Leave empty to turn photo reading off. Enter the same key in Firebase → App Check → your web app.
-export const recaptchaSiteKey = "";
+export const recaptchaSiteKey = "6LdNyUwuAAAAAAiT9FkH0LdW5-dXyAstzy70Oqz1";
