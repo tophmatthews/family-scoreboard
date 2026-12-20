@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family scoreboard</title>
+<title>Sore Losers League</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#d23f27">
-<meta name="apple-mobile-web-app-title" content="Scoreboard">
+<meta name="theme-color" content="#0b0a1c">
+<meta name="apple-mobile-web-app-title" content="Sore Losers">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f1e4,#14130f);--card:light-dark(#fffdf7,#1e1c17);--ink:light-dark(#1b1a16,#f1ecdf);--mute:light-dark(#6b6556,#a8a08d);--line:light-dark(#ddd3bc,#38342b);--acc:light-dark(#d23f27,#f0644a);--sup:light-dark(#1f6f6a,#62b8ae);--gold:light-dark(#b8860b,#e2b545)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0b0a1c;--card:#120f2e;--ink:#ecE9ff;--mute:#a7a2d4;--line:#3a3570;--acc:#ff4fd8;--sup:#3cf2ff;--gold:#ffe14d;--grn:#7dff7a;--org:#ff8a3c;--px:"Press Start 2P",monospace}
+:root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.3 VT323,ui-monospace,monospace;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 2px,transparent 2px 4px);overflow-x:clip}
 h1,h2,h3{font-stretch:112%;font-weight:850;line-height:1.05;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 button,input,textarea{font:inherit;color:inherit}
@@ -29,19 +29,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-.top{background:var(--acc);color:#fff}
+.top{color:var(--ink)}
+.brand{display:grid;gap:12px}.tag{margin:0;font-family:var(--px);font-size:11px;letter-spacing:1px;color:var(--acc);text-transform:uppercase}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-block:18px}
-.top h1{font-size:clamp(30px,5vw,48px);font-stretch:125%}
+.top h1{font-family:var(--px);font-size:clamp(22px,4.4vw,44px);line-height:1.15;color:var(--gold);text-shadow:4px 4px 0 var(--acc)}
 .day{display:flex;align-items:center;gap:6px}
-.day button{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;font-weight:700}
+.day button{background:transparent;border:0;box-shadow:inset 0 0 0 3px var(--sup);color:var(--sup);font-family:var(--px);font-size:12px}
 .day button:disabled{opacity:.35;cursor:default}
 .me{display:flex;align-items:center;gap:8px;font-size:15px;flex-basis:100%;justify-content:flex-end}
 .me b{font-weight:800}
-.me button{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;font-weight:700;min-height:36px}
-#dayLabel{font-weight:800;font-size:18px;min-width:9.5em;text-align:center}
+.me button{background:transparent;border:0;box-shadow:inset 0 0 0 3px var(--acc);color:var(--acc);font-family:var(--px);font-size:11px;min-height:36px}
+.me{font-family:var(--px);font-size:11px!important;color:var(--mute)}.me b{color:var(--gold)}
+#dayLabel{font-family:var(--px);font-size:13px;color:var(--ink);min-width:9.5em;text-align:center}
 </style>
 <header class="top"><div class="wrap">
-  <h1>Family scoreboard</h1>
+  <div class="brand">
+    <p class="tag">your daily trash talk ammo</p>
+    <h1>SORE LOSERS<br>LEAGUE</h1>
+  </div>
   <nav class="day" aria-label="Choose day">
     <button id="prev" aria-label="Previous day">‹</button>
     <div id="dayLabel">Today</div>
@@ -148,6 +153,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <h2 id="standTitle">Today's standings</h2>
     <ol id="standings"></ol>
     <p class="how">Points: in each game you get 1 point for every family member you beat. A win is first place in a game with at least two players.</p>
+    <section class="ammo" aria-labelledby="ammoTitle">
+      <div class="ammohead"><h2 id="ammoTitle">TRASH TALK AMMO</h2><button type="button" id="ammoAll">COPY ALL</button></div>
+      <ul id="ammo"></ul>
+    </section>
   </div>
 
   <form id="add" autocomplete="off">
@@ -249,6 +258,59 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </section>
 </main>
 
+<style>
+/* ---- Arcade skin ---- */
+.g .raw{font-size:22px!important;line-height:1.35!important;color:var(--ink)!important;letter-spacing:1px}
+*{border-radius:0!important}
+h1,h2,h3{font-family:var(--px);font-weight:400!important;font-stretch:normal!important;letter-spacing:.5px;line-height:1.3!important}
+.hero h2,.todo h2,#gate h2{font-size:clamp(14px,1.7vw,18px)!important}
+.sechead h2{font-size:clamp(14px,1.7vw,18px)!important;color:var(--gold)}
+.sechead{border-top:0!important;padding-top:0!important}
+#standTitle{color:var(--sup)}#add h2{color:var(--acc)}.todo h2{color:var(--grn)}#gate h2{color:var(--gold)}
+#add,.todo,#gate .card,.ammo{border:0!important;box-shadow:0 -4px 0 0 currentColor,0 4px 0 0 currentColor,-4px 0 0 0 currentColor,4px 0 0 0 currentColor}
+#add{color:var(--acc)}#add>*{color:var(--ink)}#add h2{color:var(--acc)}
+.todo{color:var(--grn)}.todo>*{color:var(--ink)}.todo h2{color:var(--grn)}
+#gate .card{color:var(--gold)}#gate .card>*{color:var(--ink)}#gate .card h2{color:var(--gold)}
+#standings li{border:0!important;box-shadow:inset 0 0 0 3px var(--line)}
+#standings li:first-child{box-shadow:inset 0 0 0 3px var(--gold)}
+#standings .rk,#standings .pts{font-family:var(--px);font-weight:400!important;font-stretch:normal!important}
+#standings .rk{font-size:clamp(20px,3vw,30px)!important}#standings .pts{font-size:clamp(18px,2.4vw,26px)!important}
+#standings .nm{font-size:30px!important;font-weight:400!important}
+#standings .meta,#standings .pts small,.how,.todo li span,.g .wait,.sechead p,#status,.dirnote,.detect,#msg,.linkbtn{font-size:19px!important}
+.bar,.wk .wb{height:10px!important}
+input,textarea,#gate input,#add input,#add textarea{font-family:VT323,ui-monospace,monospace!important;font-size:22px!important;border:0!important;box-shadow:inset 0 0 0 3px var(--line);background:#07061a!important}
+#add label,#gate label{font-size:20px!important;font-weight:400!important}
+button{font-family:var(--px);font-size:12px;border:0;box-shadow:inset 0 0 0 3px var(--line)}
+#save,.primary{background:var(--gold)!important;color:#0b0a1c!important;font-family:var(--px)!important;font-size:14px!important;font-weight:400!important;box-shadow:4px 4px 0 var(--acc)!important;border:0!important}
+.people button{font-family:var(--px)!important;font-size:12px!important;font-weight:400!important}
+.linkbtn{font-family:VT323,ui-monospace,monospace;box-shadow:none;color:var(--sup)}
+.wip{font-family:var(--px)!important;font-size:8px!important;background:var(--gold)!important;color:#0b0a1c!important}
+.g{border:0!important;box-shadow:0 -4px 0 0 var(--c),0 4px 0 0 var(--c),-4px 0 0 0 var(--c),4px 0 0 0 var(--c);--c:var(--sup)}
+#games .g:nth-child(5n+2){--c:var(--acc)}#games .g:nth-child(5n+3){--c:var(--gold)}#games .g:nth-child(5n+4){--c:var(--grn)}#games .g:nth-child(5n+5){--c:var(--org)}
+.g header{background:transparent!important;border-bottom:3px solid var(--c)!important}
+.g h3{font-size:13px!important;color:var(--c)}.g h3 span{font-family:VT323,monospace;font-size:20px}
+.g .r{font-family:var(--px);font-size:16px!important;font-weight:400!important}
+.g .p{font-size:26px!important;font-weight:400!important}.g .s{font-size:28px!important;color:var(--gold)}
+.g li,.g .wait{border-color:var(--line)!important}
+.g .x{box-shadow:none;font-family:VT323,monospace;font-size:24px!important}
+.wk{border:0!important;box-shadow:inset 0 0 0 3px var(--line)}.wk b{font-size:26px!important;font-weight:400!important}.wk .n{font-family:var(--px);font-size:11px!important;font-weight:400!important}.wk .n small{font-family:VT323,monospace;font-size:19px}
+.wk .wb i{background:var(--acc)!important}
+.todo a{font-family:var(--px)!important;font-size:13px!important;font-weight:400!important;color:var(--sup)!important}
+.todo li{background:transparent!important;box-shadow:inset 0 0 0 2px var(--line)}
+.howto summary{font-size:20px;color:var(--sup)}
+.ammo{color:var(--gold);background:var(--card);padding:18px 20px;margin-top:28px;display:grid;gap:12px}
+.ammo>*{color:var(--ink)}
+.ammohead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ammohead h2{color:var(--gold)!important;margin:0}
+.ammohead button{min-height:40px;font-size:11px;color:var(--gold);box-shadow:inset 0 0 0 3px var(--gold);background:transparent}
+#ammo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#ammo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:22px;padding:6px 0;border-top:2px dashed var(--line)}
+#ammo li:first-child{border-top:0}
+#ammo li button{min-height:40px;font-size:10px;color:var(--sup);box-shadow:inset 0 0 0 2px var(--sup);background:transparent;padding:0 10px}
+#ammo .none{color:var(--mute)}
+@media (max-width:520px){.ammohead h2{font-size:13px!important}}
+</style>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
 import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
@@ -337,6 +399,60 @@ const GAME_LINKS = [
   { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
   { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so tap Add a Trickster 500 game and enter hands played and your score (or try Paste a screenshot, a work in progress). Losses don't count." },
 ];
+// ---- Trash talk ammo: brag lines built from the day's scores ----
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function margin(game, a, b, higher) {
+  const d = Math.abs(a.score - b.score);
+  const n = +d.toFixed(2);
+  if (game === 'trickster-500') {
+    const ha = Math.floor(a.score / 10000 + 0.5), hb = Math.floor(b.score / 10000 + 0.5);
+    return ha !== hb ? `in ${plural(Math.abs(hb - ha), 'fewer hand').replace('fewer hands', 'fewer hands')}` : 'on points, same number of hands';
+  }
+  if (game === 'wordle') return `by ${plural(n, 'guess').replace('guesss', 'guesses')}`;
+  const unit = String(a.display || '').replace(/[-\d,.\s]+/g, ' ').trim().split(' ')[0] || '';
+  return `by ${n}${unit && !unit.includes('/') ? ' ' + unit : (higher ? ' points' : '')}`;
+}
+function ammoLines(st) {
+  const lines = [];
+  for (const g of st.games) {
+    const r = g.rows;
+    if (r.length < 2) continue;
+    const top = r.filter(x => x.rank === 1);
+    if (top.length > 1) { lines.push(`${top.map(x => x.player).join(' and ')} tied on ${g.name} at ${top[0].display}. Rematch tomorrow?`); continue; }
+    const second = r.find(x => x.rank > 1);
+    lines.push(`${top[0].player} beat ${second.player} ${margin(g.key, top[0], second, g.higher)} on ${g.name}${r.length > 2 ? ` (and ${plural(r.length - 2, 'other')})` : ''}.`);
+  }
+  const ps = Object.values(st.players);
+  for (const p of ps) if (p.played >= 2 && p.wins === p.played) lines.push(`${p.name} is undefeated ${view === today() ? 'today' : 'that day'}: ${p.wins} for ${p.played}.`);
+  if (ps.length >= 3) {
+    const low = Math.min(...ps.map(p => p.pts)), bottom = ps.filter(p => p.pts === low);
+    if (bottom.length === 1) lines.push(`${bottom[0].name} is bringing up the rear with ${plural(low, 'point')}.`);
+  }
+  if (view === today()) {
+    const who = roster();
+    for (const g of st.games) {
+      const inG = new Set(g.rows.map(x => slug(x.player)));
+      const missing = Object.entries(who).filter(([k]) => !inG.has(k)).map(([, n]) => n);
+      if (missing.length === 1) lines.push(`${missing[0]} hasn't played ${g.name} yet. Scared?`);
+    }
+  }
+  return lines.slice(0, 8);
+}
+let ammoNow = [];
+function renderAmmo(st) {
+  ammoNow = ammoLines(st);
+  $('ammo').innerHTML = ammoNow.length
+    ? ammoNow.map((l, i) => `<li><span>${esc(l)}</span><button type="button" data-ammo="${i}">COPY</button></li>`).join('')
+    : '<li class="none">No ammo yet. Somebody has to lose first.</li>';
+  $('ammoAll').hidden = !ammoNow.length;
+}
+async function copyText(t, btn) {
+  try { await navigator.clipboard.writeText(t); const o = btn.textContent; btn.textContent = 'COPIED'; setTimeout(() => { btn.textContent = o; }, 1400); }
+  catch { say("Couldn't copy. Long-press the line to copy it instead.", 1); }
+}
+$('ammo').addEventListener('click', e => { const b = e.target.closest('button[data-ammo]'); if (b) copyText(ammoNow[+b.dataset.ammo], b); });
+$('ammoAll').addEventListener('click', e => copyText('SORE LOSERS LEAGUE · ' + dayLabel(view) + '\n' + ammoNow.join('\n'), e.currentTarget));
+
 function renderTodo() {
   const box = $('todoBox');
   $('howto').innerHTML = GAME_LINKS.map(g => `<li><b>${esc(g.name)}</b>: ${esc(g.how)}</li>`).join('');
@@ -429,9 +545,12 @@ function renderStandings(st) {
 }
 
 function cleanRaw(raw) {
-  return String(raw || '').split('\n').slice(1)
-    .map(l => l.trim()).filter(l => l && !/^https?:|\.game$|\.com/i.test(l))
-    .slice(0, 3).join('\n');
+  // Keep each game's own flavour (Eraly's boxes, MapTap's and Krillion's emoji), minus bare links and the plain "Game #N" header
+  return String(raw || '').split('\n').map(l => l.trim())
+    .filter(l => l && !/^(https?:\/\/|www\.)\S*$/i.test(l) && !/^[a-z0-9.-]+\.(game|gg|io|com|me)$/i.test(l)
+      && !/^[A-Za-z][\w ]{1,30}#\s*[\d,]+[^\w]*$/u.test(l))
+    .map(l => l.replace(/^www\.maptap\.gg\s*/i, ''))
+    .filter(Boolean).slice(0, 4).join('\n');
 }
 
 function renderGames(st) {
@@ -479,6 +598,7 @@ function render() {
   $('next').disabled = view >= today();
   const st = dayStats(view);
   renderStandings(st);
+  renderAmmo(st);
   renderGames(st);
   renderWeek();
   renderTodo();

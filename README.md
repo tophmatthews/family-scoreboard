@@ -1,6 +1,6 @@
-# Family scoreboard
+# Sore Losers League
 
-A daily leaderboard for the family's online games. Enter the family passcode once, tap your name (or add it), then paste each game's share text. No accounts needed.
+Sore Losers League: a daily leaderboard for the family's online games. Enter the family passcode once, tap your name (or add it), then paste each game's share text. No accounts needed.
 
 Hosted on GitHub Pages; scores are stored in Firebase Firestore.
 
