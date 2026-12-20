@@ -260,6 +260,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <style>
 /* ---- Arcade skin ---- */
+#standings .pts small{font-family:VT323,monospace!important;font-size:19px!important;margin-top:4px}
 .g .raw{font-size:22px!important;line-height:1.35!important;color:var(--ink)!important;letter-spacing:1px}
 *{border-radius:0!important}
 h1,h2,h3{font-family:var(--px);font-weight:400!important;font-stretch:normal!important;letter-spacing:.5px;line-height:1.3!important}
@@ -430,11 +431,14 @@ function ammoLines(st) {
   }
   if (view === today()) {
     const who = roster();
+    const owes = {};
     for (const g of st.games) {
       const inG = new Set(g.rows.map(x => slug(x.player)));
-      const missing = Object.entries(who).filter(([k]) => !inG.has(k)).map(([, n]) => n);
-      if (missing.length === 1) lines.push(`${missing[0]} hasn't played ${g.name} yet. Scared?`);
+      for (const [k, n] of Object.entries(who)) if (!inG.has(k)) (owes[n] ||= []).push(g.name);
     }
+    const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+    for (const [n, gs] of Object.entries(owes)) lines.push(gs.length >= st.games.length && gs.length > 1
+      ? `${n} hasn't played a single game today. Scared?` : `${n} hasn't played ${list(gs)} yet. Scared?`);
   }
   return lines.slice(0, 8);
 }
@@ -590,7 +594,7 @@ function renderWeek() {
   const max = Math.max(1, ...list.map(p => p.pts));
   $('week').innerHTML = list.map(p => `<div class="wk"><b>${esc(p.name)}</b>
     <div class="wb"><i style="width:${(p.pts/max*100).toFixed(1)}%"></i></div>
-    <div class="n">${p.dayWins} day win${p.dayWins===1?'':'s'} <small>· ${p.pts} pts · ${p.played} games</small></div></div>`).join('');
+    <div class="n">${p.dayWins} day win${p.dayWins===1?'':'s'} <small>· ${plural(p.pts, 'pt')} · ${plural(p.played, 'game')}</small></div></div>`).join('');
 }
 
 function render() {
