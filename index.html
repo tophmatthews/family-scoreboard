@@ -591,9 +591,13 @@ async function readShot(file) {
   try {
     const data = await shrinkImage(file);
     for (const m of AI_MODELS) {
+      if (lastErr && /timed out/.test(lastErr.message)) break;
       try {
         const model = getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json' } });
-        const res = await model.generateContent([SHOT_PROMPT, { inlineData: { data, mimeType: 'image/jpeg' } }]);
+        const res = await Promise.race([
+          model.generateContent([SHOT_PROMPT, { inlineData: { data, mimeType: 'image/jpeg' } }]),
+          new Promise((_, no) => setTimeout(() => no(new Error('timed out waiting for App Check / Gemini')), 40000)),
+        ]);
         out = JSON.parse(res.response.text().replace(/^```(json)?|```$/g, '').trim());
         break;
       } catch (e) { lastErr = lastErr || e; console.warn('Photo reading with', m, 'failed:', e); }
