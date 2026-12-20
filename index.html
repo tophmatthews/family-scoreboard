@@ -81,6 +81,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #save:disabled{opacity:.5}
 #msg{min-height:1.4em;font-size:14px;margin:0}
 #msg.err{color:var(--acc)}
+.dirnote{margin:0;font-size:15px}.dirnote b{font-weight:800}
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
 </style>
 <section class="wrap hero">
@@ -108,7 +109,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <label>Puzzle # <input id="mNum" inputmode="numeric" placeholder="optional"></label>
       </div>
       <datalist id="gameList"></datalist>
-      <fieldset class="dir">
+      <p id="dirNote" class="dirnote" hidden></p>
+      <fieldset class="dir" id="dirBox" hidden>
         <legend>Who wins</legend>
         <label><input type="radio" name="dir" id="dirHi" checked> Higher score</label>
         <label><input type="radio" name="dir" id="dirLo"> Lower score</label>
@@ -215,6 +217,13 @@ const KNOWN = {
   }},
 };
 
+// Common daily games where a LOWER score wins (anything else defaults to higher)
+const LOWER_WINS = ['wordle','quordle','octordle','sedecordle','dordle','framed','globle','worldle','tradle','heardle','bandle','costcodle','connections','strands','mini','mini-crossword','the-mini','nerdle','waffle-moves','flagle','squaredle','travle','pinpoint','timeguessr-time','metazooa','satle'];
+function dirFromText(t) {
+  if (/\b[1-9x]\s*\/\s*\d+\b(?!\s*km)/i.test(t) && !/\d{2,}\s*\/\s*\d{2,}/.test(t)) return false;  // "3/6" style guesses
+  if (/\b\d{1,2}:\d{2}\b/.test(t)) return false;  // a time like 1:23
+  return null;
+}
 let db = null, canWrite = true;
 let entries = [];          // plain copies of score docs in the loaded window
 let games = {};            // custom games: slug -> {name, higher}
@@ -382,9 +391,26 @@ function autofill(id, val) {
   if (val == null) return;
   if (!el.value || el.value === lastAuto[id]) { el.value = val; lastAuto[id] = val; }
 }
-function setDirFor(name) {
-  const k = slug(name), info = KNOWN[k] || games[k];
-  if (info) (info.higher ? $('dirHi') : $('dirLo')).checked = true;
+function knownDir(name) {
+  const k = slug(name);
+  if (!name.trim()) return null;
+  if (KNOWN[k]) return KNOWN[k].higher;
+  if (games[k]) return games[k].higher;
+  if (LOWER_WINS.includes(k)) return false;
+  return null;
+}
+function setDirFor(name, fromText) {
+  let h = knownDir(name || '');
+  if (h === null && fromText != null) h = fromText;
+  if (h === null) {
+    $('dirNote').hidden = true;
+    $('dirBox').hidden = !String(name || '').trim();
+    return;
+  }
+  (h ? $('dirHi') : $('dirLo')).checked = true;
+  $('dirBox').hidden = true;
+  $('dirNote').hidden = false;
+  $('dirNote').innerHTML = `<b>${h ? 'Higher' : 'Lower'}</b> score wins ${knownDir(name || '') === null ? '(guessed)' : ''} <button type="button" class="linkbtn" id="dirChange">change</button>`;
 }
 function detect() {
   const t = $('paste').value;
@@ -404,7 +430,7 @@ function detect() {
     $('manual').hidden = false; $('manualBtn').hidden = true;
     const g = guess(t);
     autofill('mGame', g.name); autofill('mScore', g.score); autofill('mNum', g.puzzle);
-    if (g.name) setDirFor(g.name);
+    setDirFor($('mGame').value, dirFromText(t));
   } else {
     det.hidden = true;
     $('manualBtn').hidden = !$('manual').hidden;
@@ -442,7 +468,7 @@ async function save(ev) {
     });
     store.set('scoreboard-who', who);
     $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; lastAuto = {};
-    $('manual').hidden = true; detect();
+    $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
     if (date !== view) goTo(date);
   } catch (e) {
@@ -459,7 +485,8 @@ function lockForm() {
 
 // ---- Events ----
 $('paste').addEventListener('input', detect);
-$('mGame').addEventListener('change', e => setDirFor(e.target.value));
+$('mGame').addEventListener('input', e => setDirFor(e.target.value, dirFromText($('paste').value)));
+$('add').addEventListener('click', e => { if (e.target.id === 'dirChange') { $('dirNote').hidden = true; $('dirBox').hidden = false; } });
 $('manualBtn').addEventListener('click', () => { $('manual').hidden = false; $('manualBtn').hidden = true; $('mGame').focus(); });
 $('add').addEventListener('submit', save);
 $('prev').addEventListener('click', () => goTo(addDays(view, -1)));
