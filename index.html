@@ -179,8 +179,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
       <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
       <button type="button" id="tkBtn" class="linkbtn">Add a Trickster 500 game</button>
-      <label class="linkbtn shot">Read a screenshot <em class="wip">work in progress</em><input type="file" id="shotFile" accept="image/*" hidden></label>
-      <button type="button" id="shotPaste" class="linkbtn">Paste a screenshot <em class="wip">work in progress</em></button>
+      <label class="linkbtn shot">Read a screenshot<input type="file" id="shotFile" accept="image/*" hidden></label>
+      <button type="button" id="shotPaste" class="linkbtn">Paste a screenshot</button>
     </div>
     <div id="manual" hidden style="display:grid;gap:12px">
       <div class="row2">
@@ -441,7 +441,7 @@ const GAME_LINKS = [
   { key: 'krillion', name: 'Krillion', url: 'https://krillion.io', how: 'After the Daily Dive, tap Share to copy your result, then paste it here.' },
   { key: 'maptap', name: 'MapTap', url: 'https://www.maptap.gg', how: 'At the end, tap Share to copy the text (it starts with www.maptap.gg and the date), then paste it here.' },
   { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
-  { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so tap Add a Trickster 500 game and enter hands played and your score (or try Paste a screenshot, a work in progress). Losses don't count." },
+  { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so screenshot the final scorecard and use Paste a screenshot, or tap Add a Trickster 500 game and enter hands played and your score. Losses don't count." },
 ];
 // ---- Trash talk ammo: brag lines built from the day's scores ----
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -902,7 +902,7 @@ function setWhenFixed(d, why) {
 function openManual() { $('manual').hidden = false; $('manualBtn').hidden = true; }
 async function readShot(file) {
   if (!ai) return say("Photo reading isn't switched on yet.", 1);
-  say('Reading the screenshot… (photo reading is a work in progress; if it fails, type the score in)');
+  say('Reading the screenshot…');
   let out = null, lastErr = null;
   try {
     const data = await shrinkImage(file);
