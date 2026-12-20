@@ -120,7 +120,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #save:disabled{opacity:.5}
 #msg{min-height:1.4em;font-size:14px;margin:0}
 #msg.err{color:var(--acc)}
-.dirnote{margin:0;font-size:15px}.dirnote b{font-weight:800}
+.dirnote{margin:0;font-size:15px}.dirnote b{font-weight:800}.dirnote span{color:var(--mute)}
+#whenNote{flex:1 1 12em}
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
 </style>
 <section class="wrap hero">
@@ -156,7 +157,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       </fieldset>
     </div>
     <div class="foot">
-      <label>Day played <input type="date" id="when"></label>
+      <p id="whenNote" class="dirnote"></p>
+      <label id="whenBox" hidden>Day played <input type="date" id="when"></label>
       <button id="save" type="submit">Add score</button>
     </div>
     <p id="msg" role="status"></p>
@@ -264,6 +266,9 @@ function dirFromText(t) {
   if (/\b\d{1,2}:\d{2}\b/.test(t)) return false;  // a time like 1:23
   return null;
 }
+// Puzzle numbers we know the start date of; other games learn it from saved scores
+const EPOCHS = { wordle: { puzzle: 0, date: '2021-06-19' } };
+let whenTouched = false;
 let db = null, canWrite = true, uid = null, people = {}, me = null;
 let entries = [];          // plain copies of score docs in the loaded window
 let games = {};            // custom games: slug -> {name, higher}
@@ -403,6 +408,7 @@ function subscribe() {
     entries = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(e => typeof e.score === 'number' && e.player && e.game && e.date);
     if (!snap.metadata.fromCache) { clearTimeout(timer); $('status').hidden = true; }
     render();
+    updateWhen();
   }, err => {
     clearTimeout(timer);
     $('status').hidden = false;
@@ -412,7 +418,6 @@ function subscribe() {
 
 function goTo(day) {
   view = day > today() ? today() : day;
-  $('when').value = view;
   const d = parseDay(view), weekStart = addDays(view, -((d.getDay() + 6) % 7));
   if (weekStart < since) { since = addDays(weekStart, -7); subscribe(); }
   render();
@@ -476,6 +481,34 @@ function detect() {
     det.hidden = true;
     $('manualBtn').hidden = !$('manual').hidden;
   }
+  updateWhen();
+}
+
+function anchorFor(game) {
+  let best = null;
+  for (const e of entries) {
+    if (e.game !== game || !/^[\d,]+$/.test(String(e.puzzle || ''))) continue;
+    if (!best || (e.at || 0) > (best.at || 0)) best = e;
+  }
+  if (best) return { puzzle: num(best.puzzle), date: best.date };
+  return EPOCHS[game] || null;
+}
+function dateFor(game, puzzle) {
+  if (!game || !/^[\d,]+$/.test(String(puzzle || '').trim())) return null;
+  const a = anchorFor(game);
+  if (!a) return null;
+  const d = addDays(a.date, num(puzzle) - a.puzzle);
+  if (d > today()) return today();               // a time-zone head start counts as today
+  if (d < addDays(today(), -60)) return null;    // numbering changed: don't trust it
+  return d;
+}
+function updateWhen() {
+  if (whenTouched) return;
+  const game = parsed ? parsed.game : slug($('mGame').value || '');
+  const puzzle = parsed ? parsed.puzzle : $('mNum').value;
+  const d = dateFor(game, puzzle);
+  $('when').value = d || today();
+  $('whenNote').innerHTML = `Day played: <b>${esc(dayLabel($('when').value))}</b>${d && d !== today() ? ` <span>(from puzzle #${esc(puzzle)})</span>` : ''} <button type="button" class="linkbtn" id="whenChange">change</button>`;
 }
 
 function say(text, err) { $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }
@@ -510,7 +543,8 @@ async function save(ev) {
     store.set('scoreboard-who', who);
     if (!people[slug(who)]) db.doc('people/' + slug(who)).set({ name: who }).catch(() => {});
     $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; lastAuto = {};
-    $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true; detect();
+    $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true;
+    whenTouched = false; $('whenBox').hidden = true; $('whenNote').hidden = false; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
     if (date !== view) goTo(date);
   } catch (e) {
@@ -527,8 +561,10 @@ function lockForm() {
 
 // ---- Events ----
 $('paste').addEventListener('input', detect);
-$('mGame').addEventListener('input', e => setDirFor(e.target.value, dirFromText($('paste').value)));
-$('add').addEventListener('click', e => { if (e.target.id === 'dirChange') { $('dirNote').hidden = true; $('dirBox').hidden = false; } });
+$('mGame').addEventListener('input', e => { setDirFor(e.target.value, dirFromText($('paste').value)); updateWhen(); });
+$('mNum').addEventListener('input', updateWhen);
+$('when').addEventListener('input', () => { whenTouched = true; });
+$('add').addEventListener('click', e => { if (e.target.id === 'dirChange') { $('dirNote').hidden = true; $('dirBox').hidden = false; } if (e.target.id === 'whenChange') { whenTouched = true; $('whenNote').hidden = true; $('whenBox').hidden = false; $('when').focus(); } });
 $('manualBtn').addEventListener('click', () => { $('manual').hidden = false; $('manualBtn').hidden = true; $('mGame').focus(); });
 $('add').addEventListener('submit', save);
 $('prev').addEventListener('click', () => goTo(addDays(view, -1)));
@@ -548,7 +584,7 @@ $('games').addEventListener('click', async e => {
 });
 
 $('who').value = store.get('scoreboard-who') || '';
-$('when').value = view;
+updateWhen();
 render();
 
 // ---- Sign-on: family passcode, then pick your name ----
