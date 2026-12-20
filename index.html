@@ -100,6 +100,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px}
 .how{color:var(--mute);font-size:14px;margin:12px 0 0}
 
+.todo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px;align-content:start}
+.todo h2{margin:0;font-size:clamp(22px,2.6vw,28px)}
+.todo ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.todo li{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--sup) 8%,transparent)}
+.todo a{font-weight:800;font-size:18px;color:var(--acc);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+.todo a:hover{text-decoration:underline}
+.todo li span{color:var(--mute);font-size:14px}
+.todo .done{color:var(--mute);margin:0}
+.howto summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--sup)}
+.howto li{background:none;padding:6px 0;border-top:1px solid var(--line);border-radius:0}
+.howto b{font-weight:800}
 #add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;align-content:start}
 #add h2{margin:0}
 #add label{display:grid;gap:5px;font-weight:700;font-size:14px}
@@ -175,6 +186,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </div>
     <p id="msg" role="status"></p>
   </form>
+
+  <section id="todoBox" class="todo">
+    <h2 id="todoTitle">Still to play today</h2>
+    <ul id="todo"></ul>
+    <details class="howto">
+      <summary>How to share each game</summary>
+      <ul id="howto"></ul>
+    </details>
+  </section>
 </section>
 
 <style>
@@ -303,6 +323,26 @@ function dirFromText(t) {
   if (/\b\d{1,2}:\d{2}\b/.test(t)) return false;  // a time like 1:23
   return null;
 }
+// Links and how to share, for the "Still to play" list
+const GAME_LINKS = [
+  { key: 'farflung', name: 'Farflung', url: 'https://farflung.game', how: 'When you finish, tap Share to copy your result, then paste it here.' },
+  { key: 'krillion', name: 'Krillion', url: 'https://krillion.io', how: 'After the Daily Dive, tap Share to copy your result, then paste it here.' },
+  { key: 'maptap', name: 'MapTap', url: 'https://www.maptap.gg', how: 'At the end, tap Share to copy the text (it starts with www.maptap.gg and the date), then paste it here.' },
+  { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
+  { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so screenshot the final scorecard and use Paste a screenshot, or tap Add a Trickster 500 game and enter hands played and your score. Losses don't count." },
+];
+function renderTodo() {
+  const box = $('todoBox');
+  $('howto').innerHTML = GAME_LINKS.map(g => `<li><b>${esc(g.name)}</b>: ${esc(g.how)}</li>`).join('');
+  if (!me || view !== today()) { $('todoTitle').textContent = 'Games we play'; }
+  else $('todoTitle').textContent = 'Still to play today';
+  const mine = new Set(entries.filter(e => e.date === today() && slug(e.player) === slug(me || '')).map(e => e.game));
+  const left = (me && view === today()) ? GAME_LINKS.filter(g => !mine.has(g.key)) : GAME_LINKS;
+  $('todo').innerHTML = left.length
+    ? left.map(g => `<li><a href="${g.url}" target="_blank" rel="noopener">${esc(g.name)} ↗</a><span>${esc(g.how)}</span></li>`).join('')
+    : '<li><p class="done">All done for today. Nice work.</p></li>';
+}
+
 // Puzzle numbers we know the start date of; other games learn it from saved scores
 const EPOCHS = {
   wordle:   { puzzle: 0,   date: '2021-06-19' },
@@ -435,6 +475,7 @@ function render() {
   renderStandings(st);
   renderGames(st);
   renderWeek();
+  renderTodo();
   const names = Object.values(roster());
   $('people').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
   const gnames = new Set([...Object.values(KNOWN).map(g => g.name), ...Object.values(games).map(g => g.name)]);
