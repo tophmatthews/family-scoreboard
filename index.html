@@ -228,7 +228,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/fireba
 import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-ai.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app-check.js";
+import { firebaseConfig, recaptchaSiteKey } from "./firebase-config.js";
 
 // Small wrapper so the page code reads the same as before
 function makeDb(fs) {
@@ -817,7 +818,12 @@ $('switchBtn').addEventListener('click', () => { store.set('scoreboard-me', '');
     const cred = await signInAnonymously(auth);
     uid = cred.user.uid;
     db = makeDb(getFirestore(app));
-    try { ai = getAI(app, { backend: new GoogleAIBackend() }); } catch (e) { console.warn('Photo reading unavailable:', e); }
+    try {
+      if (recaptchaSiteKey) {
+        initializeAppCheck(app, { provider: new ReCaptchaV3Provider(recaptchaSiteKey), isTokenAutoRefreshEnabled: true });
+        ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+      }
+    } catch (e) { console.warn('Photo reading unavailable:', e); }
   } catch (e) {
     console.error(e);
     $('gLoad').textContent = "Couldn't connect to the scoreboard. Try reloading.";
