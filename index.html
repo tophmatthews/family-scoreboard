@@ -469,21 +469,60 @@ function margin(game, a, b, higher) {
   const unit = String(a.display || '').replace(/[-\d,.\s]+/g, ' ').trim().split(' ')[0] || '';
   return `by ${n}${unit && !unit.includes('/') ? ' ' + unit : (higher ? ' points' : '')}`;
 }
+// ---- Spicy lines. Each situation has several takes; the pick is fixed per day so lines don't flicker ----
+function hashStr(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function pick(arr, key) { return arr[hashStr(view + '|' + key) % arr.length]; }
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const GAME_JABS = {
+  farflung: ['Maybe buy a globe.', 'Google Maps is free, {l}.', 'Geography class called. It wants a word.'],
+  maptap: ['Maybe buy a globe.', 'Somebody get {l} an atlas for Christmas.', '{l} thinks Australia is a state.'],
+  krillion: ['Stick to the plankton, {l}.', '{l} is still in the shallow end.', 'Even the krill are laughing.'],
+  eraly: ['History is not {l}\'s subject.', '{l} needs a time machine. Or a textbook.', 'Who let {l} near a history test?'],
+  'trickster-500': ['The bots carried harder than {l}.', 'Shuffle up and try again, {l}.', '{l} should stick to Go Fish.'],
+  wordle: ['Vowels are free, {l}.', '{l} needs a dictionary.', 'Five letters, {l}. Just five.'],
+};
+const BEAT = [
+  '{w} just served {l} a {by} beatdown on {g}.',
+  '{l} got cooked by {w} on {g}, {by}. Well done, actually.',
+  'Breaking: {w} embarrasses {l} on {g}, {by}.',
+  '{l} lost to {w} on {g} {by}. Thoughts and prayers.',
+  '{w} over {l} on {g}, {by}. Not close. Never was.',
+  '{w} took {l} to school on {g}. Class dismissed, {by}.',
+];
+const BLOWOUT = ['That wasn\'t a loss, {l}. That was a cry for help.', '{w} won {g} {by}. Someone check on {l}.', '{g} blowout: {w} {by}. {l} may need a minute.'];
+const TIE = ['{a} and {b} tied on {g} at {s}. Neither of you should be proud.', 'Dead heat on {g} between {a} and {b}. Rematch or hush.', '{a} and {b} tied on {g}. Boring. Somebody lose.'];
+const UNDEFEATED = ['{p} is {n} for {n} today. Somebody stop them.', '{p} is undefeated today. The rest of you are decorative.', '{p} went {n} for {n}. Insufferable, and rightly so.'];
+const LAST = ['{p} is bringing up the rear with {pts}. Even the snail is embarrassed.', '{p}: {pts}. Sore loser of the day, current frontrunner.', '{p} is in last with {pts}. Participation trophy is in the mail.'];
+const DUCKING = ['{p} hasn\'t played {gs} yet. Scared?', 'Still waiting on {p} for {gs}. Chicken?', '{p} is ducking {gs}. We see you.'];
+const NOSHOW = ['{p} hasn\'t played a single game today. Forfeit accepted.', '{p} is a no-show today. Free points for everyone.', 'Has anyone checked on {p}? Zero games today.'];
+const STREAK = {
+  win: ['{p} has won {n} days in a row. Insufferable.', '{p} is on a {n}-day heater. Someone humble them.'],
+  play: ['{p} has played {n} days straight. Get a hobby. Oh wait.', '{p}: {n} days in a row. Dedication or a cry for help?'],
+  cold: ['{p} hasn\'t won a day in {n} tries. Thoughts and prayers.', '{p} is 0 for the last {n} days. The snail believes in you.'],
+};
 function ammoLines(st) {
   const lines = [];
   for (const g of st.games) {
     const r = g.rows;
     if (r.length < 2) continue;
     const top = r.filter(x => x.rank === 1);
-    if (top.length > 1) { lines.push(`${top.map(x => x.player).join(' and ')} tied on ${g.name} at ${top[0].display}. Rematch tomorrow?`); continue; }
-    const second = r.find(x => x.rank > 1);
-    lines.push(`${top[0].player} beat ${second.player} ${margin(g.key, top[0], second, g.higher)} on ${g.name}${r.length > 2 ? ` (and ${plural(r.length - 2, 'other')})` : ''}.`);
+    if (top.length > 1) {
+      lines.push(fill(pick(TIE, 'tie' + g.key), { a: top[0].player, b: top[1].player, g: g.name, s: top[0].display }));
+      continue;
+    }
+    const w = top[0], l = r.find(x => x.rank > 1);
+    const v = { w: w.player, l: l.player, g: g.name, by: margin(g.key, w, l, g.higher) };
+    const big = g.key !== 'trickster-500' && Math.abs(w.score - l.score) / Math.max(1, Math.abs(w.score), Math.abs(l.score)) > 0.4;
+    let line = fill(pick(big ? BLOWOUT : BEAT, 'beat' + g.key), v);
+    const jabs = GAME_JABS[g.key];
+    if (jabs && hashStr(view + g.key) % 2 === 0) line += ' ' + fill(pick(jabs, 'jab' + g.key), v);
+    lines.push(line);
   }
   const ps = Object.values(st.players);
-  for (const p of ps) if (p.played >= 2 && p.wins === p.played) lines.push(`${p.name} is undefeated ${view === today() ? 'today' : 'that day'}: ${p.wins} for ${p.played}.`);
+  for (const p of ps) if (p.played >= 2 && p.wins === p.played) lines.push(fill(pick(UNDEFEATED, 'undef' + p.name), { p: p.name, n: p.wins }));
   if (ps.length >= 3) {
     const low = Math.min(...ps.map(p => p.pts)), bottom = ps.filter(p => p.pts === low);
-    if (bottom.length === 1) lines.push(`${bottom[0].name} is bringing up the rear with ${plural(low, 'point')}.`);
+    if (bottom.length === 1) lines.push(fill(pick(LAST, 'last'), { p: bottom[0].name, pts: plural(low, 'point') }));
   }
   if (view === today()) {
     const who = roster();
@@ -494,10 +533,11 @@ function ammoLines(st) {
     }
     const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
     for (const [n, gs] of Object.entries(owes)) lines.push(gs.length >= st.games.length && gs.length > 1
-      ? `${n} hasn't played a single game today. Scared?` : `${n} hasn't played ${list(gs)} yet. Scared?`);
+      ? fill(pick(NOSHOW, 'no' + n), { p: n }) : fill(pick(DUCKING, 'duck' + n), { p: n, gs: list(gs) }));
+    for (const l of streakInfo()) lines.push(fill(pick(STREAK[l.kind], 'st' + l.kind + l.who), { p: l.who, n: l.n }));
   }
-  if (view === today()) for (const l of streakInfo()) lines.push(`${l.who} ${l.text}.`);
-  return lines.slice(0, 10);
+  // shuffle into a stable daily order so the spiciest lines don't always come last
+  return lines.map(t => [hashStr(view + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 12);
 }
 let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -734,9 +774,9 @@ function streakInfo() {
     if (play > best.play[1]) best.play = [n, play];
     if (cold > best.cold[1]) best.cold = [n, cold];
   }
-  if (best.win[1] >= 2) lines.push({ who: best.win[0], text: `won ${best.win[1]} days in a row` });
-  if (best.play[1] >= 3) lines.push({ who: best.play[0], text: `has played ${best.play[1]} days straight` });
-  if (best.cold[1] >= 3) lines.push({ who: best.cold[0], text: `hasn't won a day in ${best.cold[1]} tries` });
+  if (best.win[1] >= 2) lines.push({ who: best.win[0], kind: 'win', n: best.win[1], text: `won ${best.win[1]} days in a row` });
+  if (best.play[1] >= 3) lines.push({ who: best.play[0], kind: 'play', n: best.play[1], text: `has played ${best.play[1]} days straight` });
+  if (best.cold[1] >= 3) lines.push({ who: best.cold[0], kind: 'cold', n: best.cold[1], text: `hasn't won a day in ${best.cold[1]} tries` });
   return lines;
 }
 function renderExtras() {
