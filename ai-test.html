@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AI test</title></head><body><pre id="o">running…</pre>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-ai.js";
+import { firebaseConfig } from "./firebase-config.js";
+const o = document.getElementById('o'); const log = s => { o.textContent += "\n" + s; };
+try {
+  const ai = getAI(initializeApp(firebaseConfig), { backend: new GoogleAIBackend() });
+  for (const m of ['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite']) {
+    try { const r = await getGenerativeModel(ai, { model: m }).generateContent('Reply with the word ok'); log(m + ': OK ' + r.response.text().slice(0,40)); }
+    catch (e) { log(m + ': FAIL ' + (e.code||'') + ' ' + String(e.message||e).slice(0,400)); }
+  }
+} catch (e) { log('init FAIL ' + e); }
+log('done');
+</script></body></html>
