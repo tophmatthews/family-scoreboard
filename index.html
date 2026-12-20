@@ -147,12 +147,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .chk{display:flex!important;align-items:center;gap:8px;grid-column:1/-1;min-height:44px}.chk input{width:20px!important;height:20px}.chk span{color:var(--mute);font-weight:400}
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
 </style>
-<section class="wrap hero">
-  <div>
-    <h2 id="standTitle">Today's standings</h2>
-    <ol id="standings"></ol>
-    <p class="how">Points: in each game you get 1 point for every family member you beat. A win is first place in a game with at least two players.</p>
-    <section class="ammo" aria-labelledby="ammoTitle">
+<div class="wrap board">
+  <section id="race" class="race" aria-labelledby="raceTitle">
+    <div class="racehead"><h2 id="raceTitle">GRAND PRIX</h2><p id="raceNote"></p></div>
+    <div id="lanes"></div>
+    <p class="how">One space for every point this week. The race resets every Monday.</p>
+    <p id="status">Loading scores…</p>
+  </section>
+
+  <section class="ammo" id="ammoBox" aria-labelledby="ammoTitle">
       <div class="ammohead">
         <h2 id="ammoTitle">TRASH TALK AMMO</h2>
         <span class="ammobtns">
@@ -162,7 +165,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       </div>
       <p id="ammoLine" aria-live="polite"></p>
     </section>
-  </div>
 
   <form id="add" autocomplete="off">
     <h2>Add a score</h2>
@@ -207,6 +209,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p id="msg" role="status"></p>
   </form>
 
+  <section id="scores" class="scores" aria-labelledby="standTitle">
+    <h2 id="standTitle">HIGH SCORES</h2>
+    <div class="tabs" role="tablist" aria-label="Time range">
+      <button type="button" role="tab" data-tab="day" id="tabDay" aria-selected="true">TODAY</button>
+      <button type="button" role="tab" data-tab="week" aria-selected="false">THIS WEEK</button>
+      <button type="button" role="tab" data-tab="all" aria-selected="false">ALL TIME</button>
+    </div>
+    <p id="scoreNote" class="how"></p>
+    <ol id="standings"></ol>
+    <p class="how">Points: in each game you get 1 point for every family member you beat. A win is first place in a game with at least two players.</p>
+  </section>
+
   <section id="todoBox" class="todo">
     <h2 id="todoTitle">Still to play today</h2>
     <ul id="todo"></ul>
@@ -215,8 +229,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <ul id="howto"></ul>
     </details>
   </section>
-</section>
 
+  <section class="games" id="gamesBox">
+    <div class="sechead"><h2>BY GAME</h2><p id="gamesNote"></p></div>
+    <div id="games"></div>
+  </section>
+
+  <section class="extra" id="extraBox">
+    <div class="panel streaks"><h2>STREAKS</h2><ul id="streaks"></ul></div>
+    <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
+  </section>
+</div>
 <style>
 .games{padding-block:8px 28px}
 .sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px;border-top:4px solid var(--ink);padding-top:14px}
@@ -239,32 +262,45 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .g .x[data-armed]{width:auto;min-width:36px;font-size:12px;color:#fff;background:var(--acc);padding:0 6px}
 .g .wait{padding:10px 16px;font-size:13px;color:var(--mute);border-top:1px dashed var(--line)}
 </style>
-<section class="wrap games">
-  <div class="sechead"><h2>By game</h2><p id="gamesNote"></p></div>
-  <div id="games"></div>
-</section>
-
 <style>
-.week{padding-block:8px 48px}
-#week{display:grid;gap:8px}
-.wk{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
-.wk b{font-size:17px}
-.wk .wb{height:14px;border-radius:7px;background:color-mix(in srgb,var(--line) 60%,transparent);overflow:hidden}
-.wk .wb i{display:block;height:100%;background:var(--acc);border-radius:7px}
-.wk .n{text-align:end;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wk .n small{color:var(--mute);font-weight:500}
-@media(max-width:520px){.wk{grid-template-columns:minmax(0,1fr) auto}.wk .wb{grid-column:1/3;grid-row:2}}
-#status{color:var(--mute);font-size:14px;margin:0 0 12px}
+.board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"race" "ammo" "add" "scores" "todo" "games" "extra"}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"race race" "ammo ammo" "scores add" "games todo" "games extra";align-items:start}}
+#race{grid-area:race}#ammoBox{grid-area:ammo}#add{grid-area:add}#scores{grid-area:scores}#todoBox{grid-area:todo}#gamesBox{grid-area:games}#extraBox{grid-area:extra}
+.race,.scores,.panel{background:var(--card);padding:18px 20px;display:grid;gap:12px;align-content:start}
+.racehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.racehead h2,.scores h2,.panel h2{margin:0}
+.racehead p{margin:0;color:var(--mute)}
+#lanes{display:grid;gap:12px}
+.lane{display:grid;gap:4px}
+.lane .top{display:flex;justify-content:space-between;gap:10px;font-size:24px}
+.lane .top b{font-weight:400}
+.track{position:relative;height:34px;background:#1b1842;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#2e2a63 30px 33px);overflow:hidden}
+.track .flag{position:absolute;right:0;top:0;bottom:0;width:14px;background-image:repeating-conic-gradient(#ece9ff 0 25%,#0b0a1c 0 50%);background-size:7px 7px}
+.car{position:absolute;top:6px;display:flex;align-items:center;transition:left .6s steps(6)}
+.car i{display:block;background:var(--c)}
+.car .b{width:12px;height:22px}.car .m{width:16px;height:16px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25)}.car .n{width:6px;height:10px;background:#ece9ff}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 12px;font-size:11px;color:var(--sup);background:transparent;box-shadow:inset 0 0 0 3px var(--sup)}
+.tabs button[aria-selected=true]{background:var(--sup);color:#0b0a1c}
+.extra{display:grid;gap:28px}
+.panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.panel li{font-size:22px;border-top:2px dashed var(--line);padding-top:6px}
+.panel li:first-child{border-top:0;padding-top:0}
+.records li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.records li b{font-weight:400;color:var(--gold)}
+#status{color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){.car{transition:none}}
 </style>
-<section class="wrap week">
-  <div class="sechead"><h2>This week</h2><p id="weekNote">Day wins and total points, Monday to Sunday</p></div>
-  <p id="status">Loading scores…</p>
-  <div id="week"></div>
-</section>
 </main>
 
 <style>
 /* ---- Arcade skin ---- */
+.race,.scores,.panel{box-shadow:0 -4px 0 0 currentColor,0 4px 0 0 currentColor,-4px 0 0 0 currentColor,4px 0 0 0 currentColor}
+.race{color:var(--sup)}.scores{color:var(--gold)}.streaks{color:var(--acc)}.records{color:var(--grn)}
+.race>*,.scores>*,.panel>*{color:var(--ink)}
+.race h2{color:var(--sup)!important}.scores h2{color:var(--gold)!important}.streaks h2{color:var(--acc)!important}.records h2{color:var(--grn)!important}
+.board h2{font-size:clamp(13px,1.6vw,16px)!important}
+.ammo{margin-top:0!important}
 @media (max-width:600px){.top h1{text-shadow:3px 3px 0 var(--acc)}.top .wrap{padding-block:14px}}
 #standings .pts small{font-family:VT323,monospace!important;font-size:19px!important;margin-top:4px}
 .g .raw{font-size:22px!important;line-height:1.35!important;color:var(--ink)!important;letter-spacing:1px}
@@ -320,7 +356,7 @@ button{font-family:var(--px);font-size:12px;border:0;box-shadow:inset 0 0 0 3px 
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-ai.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app-check.js";
@@ -332,6 +368,7 @@ function makeDb(fs) {
   const q = base => ({
     where: (f, o, v) => q(query(base, where(f, o, v))),
     onSnapshot: (next, err) => onSnapshot(base, { includeMetadataChanges: true }, s => next(wrap(s)), err),
+    get: () => getDocs(base).then(wrap),
   });
   return {
     collection: p => q(collection(fs, p)),
@@ -446,7 +483,8 @@ function ammoLines(st) {
     for (const [n, gs] of Object.entries(owes)) lines.push(gs.length >= st.games.length && gs.length > 1
       ? `${n} hasn't played a single game today. Scared?` : `${n} hasn't played ${list(gs)} yet. Scared?`);
   }
-  return lines.slice(0, 8);
+  if (view === today()) for (const l of streakInfo()) lines.push(`${l.who} ${l.text}.`);
+  return lines.slice(0, 10);
 }
 let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -548,23 +586,56 @@ function dayLabel(d) {
   return parseDay(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+let tab = 'day', allEntries = null, allLoading = false;
+function standRow(p, i, list, max, meta) {
+  return `<li><span class="rk">${i}</span>
+    <div><div class="nm" style="color:${colorFor(p.name)}">${esc(p.name)}</div><div class="meta">${meta}</div></div>
+    <div class="pts">${p.pts}<small>${p.pts === 1 ? 'point' : 'points'}</small></div>
+    <div class="bar"><i style="width:${(p.pts / max * 100).toFixed(1)}%;background:${colorFor(p.name)}"></i></div></li>`;
+}
 function renderStandings(st) {
-  const list = Object.values(st.players).sort((a,b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
-  $('standTitle').textContent = (view === today() ? "Today's" : dayLabel(view) + "'s") + ' standings';
-  if (!list.length) {
-    $('standings').innerHTML = `<li class="empty" style="display:block">No scores yet for ${esc(dayLabel(view).toLowerCase())}. Paste a result on the right to get things started.</li>`;
-    return;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  $('tabDay').textContent = view === today() ? 'TODAY' : 'THAT DAY';
+  let list, note, metaOf;
+  if (tab === 'day') {
+    list = Object.values(st.players);
+    note = view === today() ? 'Today so far' : dayLabel(view);
+    metaOf = p => `${plural(p.wins, 'win')} · ${plural(p.played, 'game')}`;
+    list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
+  } else if (tab === 'week') {
+    const start = weekStartOf(view);
+    list = totals(entries, start, addDays(start, 6));
+    note = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · points, then day wins`;
+    metaOf = p => `${plural(p.dayWins, 'day win')} · ${plural(p.played, 'game')}`;
+    list.sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
+  } else {
+    if (!allEntries) {
+      $('scoreNote').textContent = 'Loading every score ever…';
+      $('standings').innerHTML = '';
+      if (!allLoading && db) {
+        allLoading = true;
+        db.collection('scores').get().then(snap => {
+          allEntries = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(e => typeof e.score === 'number' && e.player && e.game && e.date);
+          allLoading = false; render();
+        }).catch(() => { allLoading = false; $('scoreNote').textContent = "Couldn't load all-time scores. Try again."; });
+      }
+      return;
+    }
+    list = totals(allEntries, '0000-00-00', '9999-99-99');
+    note = 'Since the league began · points, then week wins';
+    metaOf = p => `${plural(p.weekWins, 'week win')} · ${plural(p.dayWins, 'day win')}`;
+    list.sort((a, b) => b.pts - a.pts || b.weekWins - a.weekWins || a.name.localeCompare(b.name));
   }
+  $('scoreNote').textContent = note;
+  if (!list.length) { $('standings').innerHTML = `<li class="empty" style="display:block">No scores yet. Paste a result to get things started.</li>`; return; }
   const max = Math.max(1, ...list.map(p => p.pts));
   let rank = 0;
-  $('standings').innerHTML = list.map((p, i) => {
-    rank = i && list[i-1].pts === p.pts && list[i-1].wins === p.wins ? rank : i + 1;
-    return `<li><span class="rk">${rank}</span>
-      <div><div class="nm">${esc(p.name)}</div><div class="meta">${p.wins} win${p.wins===1?'':'s'} · ${p.played} game${p.played===1?'':'s'}</div></div>
-      <div class="pts">${p.pts}<small>points</small></div>
-      <div class="bar"><i style="width:${(p.pts/max*100).toFixed(1)}%"></i></div></li>`;
-  }).join('');
+  $('standings').innerHTML = list.map((p, i) => { rank = i && list[i - 1].pts === p.pts ? rank : i + 1; return standRow(p, rank, list, max, metaOf(p)); }).join('');
 }
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  tab = b.dataset.tab; if (tab === 'all') allEntries = null; render();
+});
 
 function cleanRaw(raw) {
   // Keep each game's own flavour (Eraly's boxes, MapTap's and Krillion's emoji), minus bare links and the plain "Game #N" header
@@ -591,28 +662,83 @@ function renderGames(st) {
   }).join('');
 }
 
-function renderWeek() {
-  const d = parseDay(view), start = addDays(view, -((d.getDay() + 6) % 7));
-  const tot = {};
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(start, i);
-    if (day > today()) break;
-    const ps = Object.values(dayStats(day).players);
-    if (!ps.length) continue;
-    const top = Math.max(...ps.map(p => p.pts));
+// ---- Week, all-time, race, streaks, records ----
+const PCOLORS = ['#ffe14d', '#3cf2ff', '#ff4fd8', '#ff8a3c', '#7dff7a', '#b48cff', '#ff6b6b', '#9effe0'];
+function colorFor(name) {
+  const names = [...new Set([...Object.values(people), ...entries.map(e => e.player)].map(n => slug(n)))].sort();
+  const i = names.indexOf(slug(name));
+  return PCOLORS[(i < 0 ? 0 : i) % PCOLORS.length];
+}
+const weekStartOf = day => addDays(day, -((parseDay(day).getDay() + 6) % 7));
+function statsFrom(list, day) { const keep = entries; entries = list; try { return dayStats(day); } finally { entries = keep; } }
+function totals(list, from, to) {
+  const days = [...new Set(list.map(e => e.date))].filter(d => d >= from && d <= to).sort();
+  const tot = {}, weekPts = {};
+  for (const day of days) {
+    const ps = Object.values(statsFrom(list, day).players);
+    const top = Math.max(0, ...ps.map(p => p.pts));
     for (const p of ps) {
-      const t = (tot[slug(p.name)] ||= { name: p.name, pts: 0, dayWins: 0, played: 0 });
-      t.name = p.name; t.pts += p.pts; t.played += p.played;
+      const k = slug(p.name), t = (tot[k] ||= { name: p.name, pts: 0, wins: 0, dayWins: 0, weekWins: 0, played: 0 });
+      t.name = p.name; t.pts += p.pts; t.wins += p.wins; t.played += p.played;
       if (top > 0 && p.pts === top) t.dayWins++;
+      const w = weekStartOf(day); ((weekPts[w] ||= {})[k] = (weekPts[w][k] || 0) + p.pts);
     }
   }
-  const list = Object.values(tot).sort((a,b) => b.dayWins - a.dayWins || b.pts - a.pts || a.name.localeCompare(b.name));
-  $('weekNote').textContent = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · day wins, then points`;
-  if (!list.length) { $('week').innerHTML = `<div class="empty">No scores this week yet.</div>`; return; }
+  for (const [w, m] of Object.entries(weekPts)) {
+    if (w === weekStartOf(today())) continue;  // a week counts once it's over
+    const top = Math.max(...Object.values(m));
+    if (top > 0) for (const [k, v] of Object.entries(m)) if (v === top) tot[k].weekWins++;
+  }
+  return Object.values(tot);
+}
+function renderRace() {
+  const start = weekStartOf(view), end = addDays(start, 6);
+  const list = totals(entries, start, end > today() ? today() : end).sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
+  const lap = Math.min(7, Math.round((parseDay(view < today() ? end : today()) - parseDay(start)) / 864e5) + 1);
+  $('raceNote').textContent = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · day ${lap} of 7`;
+  if (!list.length) { $('lanes').innerHTML = '<div class="empty">No points yet this week. Engines idling.</div>'; return; }
   const max = Math.max(1, ...list.map(p => p.pts));
-  $('week').innerHTML = list.map(p => `<div class="wk"><b>${esc(p.name)}</b>
-    <div class="wb"><i style="width:${(p.pts/max*100).toFixed(1)}%"></i></div>
-    <div class="n">${p.dayWins} day win${p.dayWins===1?'':'s'} <small>· ${plural(p.pts, 'pt')} · ${plural(p.played, 'game')}</small></div></div>`).join('');
+  $('lanes').innerHTML = list.map(p => `<div class="lane" style="--c:${colorFor(p.name)}">
+    <div class="top"><b style="color:var(--c)">${esc(p.name)}</b><span>${plural(p.pts, 'pt')} · ${plural(p.dayWins, 'day win')}</span></div>
+    <div class="track"><span class="flag"></span><span class="car" style="left:calc(${(p.pts / max * 100).toFixed(1)}% * 0.86)"><i class="b"></i><i class="m"></i><i class="n"></i></span></div>
+  </div>`).join('');
+}
+function streakInfo() {
+  const lines = [], end = dayStats(today()).games.length ? today() : addDays(today(), -1);
+  const days = [];
+  for (let d = end; d >= since; d = addDays(d, -1)) days.push(d);
+  const stats = days.map(d => Object.values(dayStats(d).players));
+  const names = [...new Set(entries.map(e => e.player))];
+  const best = { win: [null, 0], play: [null, 0], cold: [null, 0] };
+  for (const n of names) {
+    const k = slug(n); let win = 0, play = 0, cold = 0;
+    for (const ps of stats) { const top = Math.max(0, ...ps.map(p => p.pts)); const me = ps.find(p => slug(p.name) === k);
+      if (me && top > 0 && me.pts === top) win++; else break; }
+    for (const ps of stats) { if (ps.some(p => slug(p.name) === k)) play++; else break; }
+    for (const ps of stats) { const top = Math.max(0, ...ps.map(p => p.pts)); const me = ps.find(p => slug(p.name) === k);
+      if (!me) continue; if (top > 0 && me.pts === top) break; cold++; }
+    if (win > best.win[1]) best.win = [n, win];
+    if (play > best.play[1]) best.play = [n, play];
+    if (cold > best.cold[1]) best.cold = [n, cold];
+  }
+  if (best.win[1] >= 2) lines.push({ who: best.win[0], text: `won ${best.win[1]} days in a row` });
+  if (best.play[1] >= 3) lines.push({ who: best.play[0], text: `has played ${best.play[1]} days straight` });
+  if (best.cold[1] >= 3) lines.push({ who: best.cold[0], text: `hasn't won a day in ${best.cold[1]} tries` });
+  return lines;
+}
+function renderExtras() {
+  const st = streakInfo();
+  $('streaks').innerHTML = st.length ? st.map(l => `<li><span style="color:${colorFor(l.who)}">${esc(l.who)}</span> ${esc(l.text)}</li>`).join('')
+    : '<li class="how">No streaks yet. Keep playing.</li>';
+  const best = {};
+  for (const e of entries) {
+    const info = gameInfo(e.game, e);
+    const b = best[e.game];
+    if (!b || (info.higher ? e.score > b.score : e.score < b.score)) best[e.game] = { ...e, name: info.name };
+  }
+  const recs = Object.values(best).sort((a, b) => a.name.localeCompare(b.name));
+  $('records').innerHTML = recs.length ? recs.map(r => `<li><span>${esc(r.name)}</span><span><b>${esc(r.display ?? r.score)}</b> · ${esc(r.player)}</span></li>`).join('')
+    : '<li class="how">No records yet.</li>';
 }
 
 function render() {
@@ -622,7 +748,8 @@ function render() {
   renderStandings(st);
   renderAmmo(st);
   renderGames(st);
-  renderWeek();
+  renderRace();
+  renderExtras();
   renderTodo();
   const names = Object.values(roster());
   $('people').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
