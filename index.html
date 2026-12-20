@@ -140,13 +140,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </label>
     <datalist id="people"></datalist>
     <label>Paste the share text
-      <textarea id="paste" placeholder="Farflung #77 · 310/500 km&#10;Elusive · Miss · Elusive · Elusive · Uncommon"></textarea>
+      <textarea id="paste" placeholder="Paste the share text, or a screenshot&#10;Farflung #77 · 310/500 km"></textarea>
     </label>
     <div id="detect" class="detect" hidden></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
       <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
       <button type="button" id="tkBtn" class="linkbtn">Add a Trickster 500 game</button>
       <label class="linkbtn shot">Read a screenshot<input type="file" id="shotFile" accept="image/*" hidden></label>
+      <button type="button" id="shotPaste" class="linkbtn">Paste a screenshot</button>
     </div>
     <div id="manual" hidden style="display:grid;gap:12px">
       <div class="row2">
@@ -622,6 +623,25 @@ async function readShot(file) {
   }
   say("Couldn't find a score in that picture. You can type it in instead.", 1);
 }
+// Paste a screenshot: Ctrl/Cmd+V anywhere on the page, or the button (uses the clipboard)
+document.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (!f || $('app').hidden) return;
+  e.preventDefault();
+  readShot(f);
+});
+$('shotPaste').addEventListener('click', async () => {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const it of items) {
+      const type = it.types.find(t => t.startsWith('image/'));
+      if (type) return readShot(new File([await it.getType(type)], 'clip', { type }));
+    }
+    say('No picture on the clipboard. Copy the screenshot first.', 1);
+  } catch {
+    say('This browser blocked the clipboard. Tap in the paste box and paste there, or use Read a screenshot.', 1);
+  }
+});
 $('shotFile').addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readShot(f); });
 
 function say(text, err) { $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }
