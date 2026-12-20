@@ -243,6 +243,13 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch { return n
 
 // Games the page reads automatically from their share text
 const KNOWN = {
+  eraly: { name: 'Eraly', higher: true, parse(t) {
+    if (!/eraly/i.test(t)) return null;
+    const sc = t.match(/([\d,]+)\s*\/\s*700\b/) || t.match(/([\d,]+)\s*(?:pts|points)\b/i) || t.match(/score\s*:?\s*([\d,]+)/i);
+    if (!sc) return null;
+    const n = t.match(/#\s*([\d,]+)/) || t.match(/\bday\s*([\d,]+)/i);
+    return { puzzle: n ? n[1] : '', score: num(sc[1]), display: num(sc[1]) + ' pts' };
+  }},
   farflung: { name: 'Farflung', higher: true, parse(t) {
     const m = t.match(/farflung\s*#\s*([\d,]+)[^\n\d]*([\d,]+)\s*\/\s*[\d,]+\s*km/i);
     return m && { puzzle: m[1], score: num(m[2]), display: num(m[2]) + ' km' };
@@ -285,7 +292,7 @@ const EPOCHS = {
   wordle:   { puzzle: 0,   date: '2021-06-19' },
   farflung: { puzzle: 77,  date: '2026-12-20' },
   krillion: { puzzle: 158, date: '2026-12-20' },
-  maptap:   { puzzle: 66,  date: '2026-12-20' },
+  eraly:    { puzzle: 66,  date: '2026-12-20' },
 };
 let whenTouched = false;
 let db = null, canWrite = true, uid = null, people = {}, me = null;
