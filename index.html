@@ -586,7 +586,7 @@ function openManual() { $('manual').hidden = false; $('manualBtn').hidden = true
 async function readShot(file) {
   if (!ai) return say("Photo reading isn't switched on yet.", 1);
   say('Reading the screenshot…');
-  let out = null;
+  let out = null, lastErr = null;
   try {
     const data = await shrinkImage(file);
     for (const m of AI_MODELS) {
@@ -595,10 +595,16 @@ async function readShot(file) {
         const res = await model.generateContent([SHOT_PROMPT, { inlineData: { data, mimeType: 'image/jpeg' } }]);
         out = JSON.parse(res.response.text().replace(/^```(json)?|```$/g, '').trim());
         break;
-      } catch (e) { console.warn('Photo reading with', m, 'failed:', e); }
+      } catch (e) { lastErr = lastErr || e; console.warn('Photo reading with', m, 'failed:', e); }
     }
-  } catch (e) { console.warn(e); }
-  if (!out) return say("Couldn't read that screenshot. You can type the score in instead.", 1);
+  } catch (e) { lastErr = e; console.warn(e); }
+  if (!out) {
+    const msg = String(lastErr?.message || lastErr || '');
+    if (/api-not-enabled|not been used|disabled|firebasevertexai|generativelanguage|AI Logic/i.test(msg))
+      return say("Photo reading isn't switched on in Firebase yet: AI Services → AI Logic → Get started → Gemini Developer API.", 1);
+    if (/quota|429|exhausted/i.test(msg)) return say("Photo reading hit today's free limit. Type the score in instead.", 1);
+    return say("Couldn't read that screenshot. Type the score in instead. (" + msg.slice(0, 160) + ")", 1);
+  }
   const tk = out.trickster;
   if (tk && typeof tk === 'object') {
     if (tk.won === false) return say("That Trickster game was a loss, so it doesn't count.", 1);
