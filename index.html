@@ -523,7 +523,7 @@ const STREAK = {
   play: ['{p} has played {n} days straight. Get a hobby. Oh wait.', '{p}: {n} days in a row. Dedication or a cry for help?', '{p} has shown up {n} days running. Attendance award, at least.', '{n} straight days for {p}. Commitment, if not results.'],
   cold: ['{p} hasn\'t won a day in {n} tries. Thoughts and prayers.', '{p} is 0 for the last {n} days. The snail believes in you.', '{p}: {n} days without a win. It builds character.', 'Win drought for {p}: {n} days and counting.', '{p} last won a day {n} days ago. Archaeologists are searching.'],
 };
-// round changes every time the box loops, so each pass through brings new takes
+// four lines a day, picked fresh from the pools each day
 function ammoLines(st, round = 0) {
   const lines = [];
   const pk = (arr, key) => pick(arr, key + '#' + round);
@@ -567,7 +567,7 @@ function ammoLines(st, round = 0) {
     for (const l of streakInfo()) lines.push(fill(pk(STREAK[l.kind], 'st' + l.kind + l.who), { p: l.who, n: l.n }));
   }
   // shuffle into a stable order so the spiciest lines don't always come last
-  return lines.map(t => [hashStr(view + round + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 16);
+  return lines.map(t => [hashStr(view + round + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 4);
 }
 let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '', ammoSt = null, ammoRound = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -579,11 +579,11 @@ function showAmmo(animate) {
 }
 function startAmmo() {
   clearInterval(ammoTimer);
-  if (ammoNow.length > 1 && !calm()) ammoTimer = setInterval(() => { if (document.hidden) return; advanceAmmo(); }, 5000);
+  if (ammoNow.length > 1 && !calm()) ammoTimer = setInterval(() => { if (document.hidden) return; advanceAmmo(); }, 9000);
 }
 function advanceAmmo() {
   ammoIdx++;
-  if (ammoIdx >= ammoNow.length && ammoSt) { ammoIdx = 0; ammoRound++; ammoNow = ammoLines(ammoSt, ammoRound); ammoKey = ammoLines(ammoSt, 0).join('|'); }
+  if (ammoIdx >= ammoNow.length) ammoIdx = 0;
   showAmmo(true);
 }
 function renderAmmo(st) {
