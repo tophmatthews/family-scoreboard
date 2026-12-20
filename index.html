@@ -264,7 +264,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </style>
 <style>
 .board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"race" "ammo" "add" "scores" "todo" "games" "extra"}
-@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"race race" "ammo ammo" "scores add" "games todo" "games extra";align-items:start}}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"race race" "ammo ammo" "scores add" "games todo" "games extra";grid-template-rows:auto auto auto auto 1fr;align-items:start}}
 #race{grid-area:race}#ammoBox{grid-area:ammo}#add{grid-area:add}#scores{grid-area:scores}#todoBox{grid-area:todo}#gamesBox{grid-area:games}#extraBox{grid-area:extra}
 .race,.scores,.panel{background:var(--card);padding:18px 20px;display:grid;gap:12px;align-content:start}
 .racehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
