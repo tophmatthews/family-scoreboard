@@ -141,12 +141,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <textarea id="paste" placeholder="Farflung #77 · 310/500 km&#10;Elusive · Miss · Elusive · Elusive · Uncommon"></textarea>
     </label>
     <div id="detect" class="detect" hidden></div>
-    <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
+      <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
+      <button type="button" id="tkBtn" class="linkbtn">Add a Trickster 500 game</button>
+    </div>
     <div id="manual" hidden style="display:grid;gap:12px">
       <div class="row2">
         <label>Game <input id="mGame" list="gameList" placeholder="Game name" maxlength="40"></label>
-        <label>Score <input id="mScore" inputmode="decimal" placeholder="716"></label>
-        <label>Puzzle # <input id="mNum" inputmode="numeric" placeholder="optional"></label>
+        <label id="mScoreBox">Score <input id="mScore" inputmode="decimal" placeholder="716"></label>
+        <label id="mNumBox">Puzzle # <input id="mNum" inputmode="numeric" placeholder="optional"></label>
+      </div>
+      <div class="row2" id="tkBox" hidden>
+        <label>Hands played <input id="tHands" inputmode="numeric" placeholder="9"></label>
+        <label>Your final score <input id="tScore" inputmode="numeric" placeholder="550"></label>
       </div>
       <datalist id="gameList"></datalist>
       <p id="dirNote" class="dirnote" hidden></p>
@@ -243,6 +250,8 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch { return n
 
 // Games the page reads automatically from their share text
 const KNOWN = {
+  // Trickster 500 shares a picture, so it's entered by hand: fewest hands wins, then higher score
+  'trickster-500': { name: 'Trickster 500', higher: false, parse() { return null; } },
   eraly: { name: 'Eraly', higher: true, parse(t) {
     if (!/eraly/i.test(t)) return null;
     const sc = t.match(/([\d,]+)\s*\/\s*700\b/) || t.match(/([\d,]+)\s*(?:pts|points)\b/i) || t.match(/score\s*:?\s*([\d,]+)/i);
@@ -464,6 +473,12 @@ function autofill(id, val) {
   if (val == null) return;
   if (!el.value || el.value === lastAuto[id]) { el.value = val; lastAuto[id] = val; }
 }
+const isTk = name => ['trickster-500', 'trickster', 'trickster500'].includes(slug(name || ''));
+function updateTk() {
+  const on = isTk($('mGame').value);
+  $('tkBox').hidden = !on; $('mScoreBox').hidden = on; $('mNumBox').hidden = on;
+  if (on) { $('dirBox').hidden = true; $('dirNote').hidden = false; $('dirNote').innerHTML = '<b>Fewest hands</b> wins; a tie goes to the higher score'; }
+}
 function knownDir(name) {
   const k = slug(name);
   if (!name.trim()) return null;
@@ -503,7 +518,9 @@ function detect() {
     $('manual').hidden = false; $('manualBtn').hidden = true;
     const g = guess(t);
     autofill('mGame', g.name); autofill('mScore', g.score); autofill('mNum', g.puzzle);
+    if (/trickster/i.test(t)) autofill('mGame', 'Trickster 500');
     setDirFor($('mGame').value, dirFromText(t));
+    updateTk();
   } else {
     det.hidden = true;
     $('manualBtn').hidden = !$('manual').hidden;
@@ -546,6 +563,11 @@ async function save(ev) {
   const who = $('who').value.trim().replace(/\s+/g, ' ');
   if (!who) { $('who').focus(); return say('Add who played first.', 1); }
   let r = parsed;
+  if (!r && isTk($('mGame').value)) {
+    const hands = parseInt($('tHands').value, 10), pts = num($('tScore').value.trim());
+    if (!(hands > 0) || $('tScore').value.trim() === '' || !isFinite(pts)) return say('Fill in hands played and your final score.', 1);
+    r = { game: 'trickster-500', gameName: 'Trickster 500', puzzle: '', score: hands * 10000 - pts, display: `${hands} hands · ${pts}`, higher: false };
+  }
   if (!r) {
     const name = $('mGame').value.trim(), sc = $('mScore').value.trim();
     if (!name) { $('manual').hidden = false; $('manualBtn').hidden = true; return say('Paste a result, or type the game and score.', 1); }
@@ -569,7 +591,7 @@ async function save(ev) {
     });
     store.set('scoreboard-who', who);
     if (!people[slug(who)]) db.doc('people/' + slug(who)).set({ name: who }).catch(() => {});
-    $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; lastAuto = {};
+    $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; $('tHands').value = ''; $('tScore').value = ''; updateTk(); lastAuto = {};
     $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true;
     whenTouched = false; $('whenBox').hidden = true; $('whenNote').hidden = false; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
@@ -588,7 +610,8 @@ function lockForm() {
 
 // ---- Events ----
 $('paste').addEventListener('input', detect);
-$('mGame').addEventListener('input', e => { setDirFor(e.target.value, dirFromText($('paste').value)); updateWhen(); });
+$('mGame').addEventListener('input', e => { setDirFor(e.target.value, dirFromText($('paste').value)); updateTk(); updateWhen(); });
+$('tkBtn').addEventListener('click', () => { $('manual').hidden = false; $('manualBtn').hidden = true; $('mGame').value = 'Trickster 500'; updateTk(); $('tHands').focus(); });
 $('mNum').addEventListener('input', updateWhen);
 $('when').addEventListener('input', () => { whenTouched = true; });
 $('add').addEventListener('click', e => { if (e.target.id === 'dirChange') { $('dirNote').hidden = true; $('dirBox').hidden = false; } if (e.target.id === 'whenChange') { whenTouched = true; $('whenNote').hidden = true; $('whenBox').hidden = false; $('when').focus(); } });
