@@ -154,8 +154,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <ol id="standings"></ol>
     <p class="how">Points: in each game you get 1 point for every family member you beat. A win is first place in a game with at least two players.</p>
     <section class="ammo" aria-labelledby="ammoTitle">
-      <div class="ammohead"><h2 id="ammoTitle">TRASH TALK AMMO</h2><button type="button" id="ammoAll">COPY ALL</button></div>
-      <ul id="ammo"></ul>
+      <div class="ammohead">
+        <h2 id="ammoTitle">TRASH TALK AMMO</h2>
+        <span class="ammobtns">
+          <button type="button" id="ammoNext" aria-label="Next line">▶</button>
+          <button type="button" id="ammoCopy">COPY</button>
+        </span>
+      </div>
+      <p id="ammoLine" aria-live="polite"></p>
     </section>
   </div>
 
@@ -299,16 +305,16 @@ button{font-family:var(--px);font-size:12px;border:0;box-shadow:inset 0 0 0 3px 
 .todo a{font-family:var(--px)!important;font-size:13px!important;font-weight:400!important;color:var(--sup)!important}
 .todo li{background:transparent!important;box-shadow:inset 0 0 0 2px var(--line)}
 .howto summary{font-size:20px;color:var(--sup)}
-.ammo{color:var(--gold);background:var(--card);padding:18px 20px;margin-top:28px;display:grid;gap:12px}
+.ammo{color:var(--gold);background:var(--card);padding:12px 16px;margin-top:24px;display:grid;gap:6px}
 .ammo>*{color:var(--ink)}
-.ammohead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.ammohead h2{color:var(--gold)!important;margin:0}
-.ammohead button{min-height:40px;font-size:11px;color:var(--gold);box-shadow:inset 0 0 0 3px var(--gold);background:transparent}
-#ammo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#ammo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:22px;padding:6px 0;border-top:2px dashed var(--line)}
-#ammo li:first-child{border-top:0}
-#ammo li button{min-height:40px;font-size:10px;color:var(--sup);box-shadow:inset 0 0 0 2px var(--sup);background:transparent;padding:0 10px}
-#ammo .none{color:var(--mute)}
+.ammohead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ammohead h2{color:var(--gold)!important;margin:0;font-size:11px!important}
+.ammobtns{display:flex;gap:8px}
+.ammobtns button{min-height:44px;min-width:44px;font-size:10px;color:var(--sup);box-shadow:inset 0 0 0 2px var(--sup);background:transparent;padding:0 10px}
+#ammoLine{margin:0;font-size:24px;line-height:1.25;min-height:2.5em;display:flex;align-items:center}
+#ammoLine.in{animation:ammoIn .35s steps(4)}
+@keyframes ammoIn{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#ammoLine.in{animation:none}}
 @media (max-width:520px){.ammohead h2{font-size:13px!important}}
 </style>
 
@@ -442,20 +448,32 @@ function ammoLines(st) {
   }
   return lines.slice(0, 8);
 }
-let ammoNow = [];
+let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '';
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function showAmmo(animate) {
+  const el = $('ammoLine');
+  el.textContent = ammoNow.length ? ammoNow[ammoIdx % ammoNow.length] : 'No ammo yet. Somebody has to lose first.';
+  $('ammoCopy').hidden = $('ammoNext').hidden = !ammoNow.length;
+  if (animate && !calm()) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+}
+function startAmmo() {
+  clearInterval(ammoTimer);
+  if (ammoNow.length > 1 && !calm()) ammoTimer = setInterval(() => { if (document.hidden) return; ammoIdx = (ammoIdx + 1) % ammoNow.length; showAmmo(true); }, 5000);
+}
 function renderAmmo(st) {
-  ammoNow = ammoLines(st);
-  $('ammo').innerHTML = ammoNow.length
-    ? ammoNow.map((l, i) => `<li><span>${esc(l)}</span><button type="button" data-ammo="${i}">COPY</button></li>`).join('')
-    : '<li class="none">No ammo yet. Somebody has to lose first.</li>';
-  $('ammoAll').hidden = !ammoNow.length;
+  const next = ammoLines(st), key = next.join('|');
+  if (key === ammoKey) return;
+  ammoKey = key; ammoNow = next;
+  if (ammoIdx >= ammoNow.length) ammoIdx = 0;
+  showAmmo(false); startAmmo();
 }
 async function copyText(t, btn) {
   try { await navigator.clipboard.writeText(t); const o = btn.textContent; btn.textContent = 'COPIED'; setTimeout(() => { btn.textContent = o; }, 1400); }
   catch { say("Couldn't copy. Long-press the line to copy it instead.", 1); }
 }
-$('ammo').addEventListener('click', e => { const b = e.target.closest('button[data-ammo]'); if (b) copyText(ammoNow[+b.dataset.ammo], b); });
-$('ammoAll').addEventListener('click', e => copyText('SORE LOSERS LEAGUE · ' + dayLabel(view) + '\n' + ammoNow.join('\n'), e.currentTarget));
+$('ammoCopy').addEventListener('click', e => { if (ammoNow.length) copyText(ammoNow[ammoIdx % ammoNow.length], e.currentTarget); });
+$('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; ammoIdx = (ammoIdx + 1) % ammoNow.length; showAmmo(true); startAmmo(); });
+try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', startAmmo); } catch {}
 
 function renderTodo() {
   const box = $('todoBox');
