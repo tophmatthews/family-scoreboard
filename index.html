@@ -122,6 +122,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #msg.err{color:var(--acc)}
 .dirnote{margin:0;font-size:15px}.dirnote b{font-weight:800}.dirnote span{color:var(--mute)}
 #whenNote{flex:1 1 12em}
+.shot{cursor:pointer;display:inline-flex;align-items:center}
+.chk{display:flex!important;align-items:center;gap:8px;grid-column:1/-1;min-height:44px}.chk input{width:20px!important;height:20px}.chk span{color:var(--mute);font-weight:400}
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
 </style>
 <section class="wrap hero">
@@ -144,6 +146,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
       <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
       <button type="button" id="tkBtn" class="linkbtn">Add a Trickster 500 game</button>
+      <label class="linkbtn shot">Read a screenshot<input type="file" id="shotFile" accept="image/*" hidden></label>
     </div>
     <div id="manual" hidden style="display:grid;gap:12px">
       <div class="row2">
@@ -154,6 +157,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <div class="row2" id="tkBox" hidden>
         <label>Hands played <input id="tHands" inputmode="numeric" placeholder="9"></label>
         <label>Your final score <input id="tScore" inputmode="numeric" placeholder="550"></label>
+        <label class="chk"><input type="checkbox" id="tWon" checked> We won <span>(losses don't count)</span></label>
       </div>
       <datalist id="gameList"></datalist>
       <p id="dirNote" class="dirnote" hidden></p>
@@ -219,9 +223,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-ai.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 // Small wrapper so the page code reads the same as before
@@ -555,6 +560,70 @@ function updateWhen() {
   $('whenNote').innerHTML = `Day played: <b>${esc(dayLabel($('when').value))}</b>${d && d !== today() ? ` <span>(${parsed && parsed.date ? 'from the date in the result' : 'from puzzle #' + esc(puzzle)})</span>` : ''} <button type="button" class="linkbtn" id="whenChange">change</button>`;
 }
 
+// ---- Reading a screenshot with Gemini (Firebase AI Logic) ----
+const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+let ai = null;
+const SHOT_PROMPT = `This is a screenshot of a result from a daily online game. Reply with JSON only, in this shape:
+{"game": string or null, "shareText": string, "trickster": null or {"hands": number, "yourScore": number, "won": boolean, "date": "YYYY-MM-DD" or null}, "score": number or null, "puzzle": string or null}
+- shareText: if the picture shows a game's share message (game name, puzzle number like #77, score, often emoji), copy it exactly, keeping line breaks and emoji. Otherwise "".
+- trickster: only for a Trickster 500 scorecard (two columns of running scores). hands = how many score rows the far-left column has, counting crossed-out rows and the final row. yourScore = the last number in the far-left column. won = true if the far-left final score is circled or reached 500 while the other did not. date = the date printed at the bottom.
+- score and puzzle: the main score and puzzle number if visible.`;
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+function setWhenFixed(d, why) {
+  whenTouched = true;
+  $('when').value = d;
+  $('whenNote').innerHTML = `Day played: <b>${esc(dayLabel(d))}</b> <span>(${esc(why)})</span> <button type="button" class="linkbtn" id="whenChange">change</button>`;
+}
+function openManual() { $('manual').hidden = false; $('manualBtn').hidden = true; }
+async function readShot(file) {
+  if (!ai) return say("Photo reading isn't switched on yet.", 1);
+  say('Reading the screenshot…');
+  let out = null;
+  try {
+    const data = await shrinkImage(file);
+    for (const m of AI_MODELS) {
+      try {
+        const model = getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json' } });
+        const res = await model.generateContent([SHOT_PROMPT, { inlineData: { data, mimeType: 'image/jpeg' } }]);
+        out = JSON.parse(res.response.text().replace(/^```(json)?|```$/g, '').trim());
+        break;
+      } catch (e) { console.warn('Photo reading with', m, 'failed:', e); }
+    }
+  } catch (e) { console.warn(e); }
+  if (!out) return say("Couldn't read that screenshot. You can type the score in instead.", 1);
+  const tk = out.trickster;
+  if (tk && typeof tk === 'object') {
+    if (tk.won === false) return say("That Trickster game was a loss, so it doesn't count.", 1);
+    openManual(); $('mGame').value = 'Trickster 500'; updateTk();
+    if (tk.hands != null) $('tHands').value = String(tk.hands);
+    if (tk.yourScore != null) $('tScore').value = String(tk.yourScore);
+    $('tWon').checked = true;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(tk.date || '') && tk.date <= addDays(today(), 1)) setWhenFixed(tk.date, 'from the photo');
+    return say('Read from the photo. Check the numbers, then tap Add score.');
+  }
+  if (out.shareText && String(out.shareText).trim()) {
+    $('paste').value = String(out.shareText).trim().slice(0, 600);
+    detect();
+    return say(parsed ? 'Read from the photo. Check it, then tap Add score.' : 'Read from the photo, but fill in the details below.');
+  }
+  if (out.game && out.score != null) {
+    openManual();
+    $('mGame').value = String(out.game).slice(0, 40); $('mScore').value = String(out.score);
+    if (out.puzzle) $('mNum').value = String(out.puzzle).slice(0, 20);
+    setDirFor($('mGame').value, null); updateTk(); updateWhen();
+    return say('Read from the photo. Check the details, then tap Add score.');
+  }
+  say("Couldn't find a score in that picture. You can type it in instead.", 1);
+}
+$('shotFile').addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readShot(f); });
+
 function say(text, err) { $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }
 
 async function save(ev) {
@@ -566,6 +635,7 @@ async function save(ev) {
   if (!r && isTk($('mGame').value)) {
     const hands = parseInt($('tHands').value, 10), pts = num($('tScore').value.trim());
     if (!(hands > 0) || $('tScore').value.trim() === '' || !isFinite(pts)) return say('Fill in hands played and your final score.', 1);
+    if (!$('tWon').checked) return say("Trickster losses don't count, so nothing was saved.", 1);
     r = { game: 'trickster-500', gameName: 'Trickster 500', puzzle: '', score: hands * 10000 - pts, display: `${hands} hands · ${pts}`, higher: false };
   }
   if (!r) {
@@ -591,7 +661,7 @@ async function save(ev) {
     });
     store.set('scoreboard-who', who);
     if (!people[slug(who)]) db.doc('people/' + slug(who)).set({ name: who }).catch(() => {});
-    $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; $('tHands').value = ''; $('tScore').value = ''; updateTk(); lastAuto = {};
+    $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; $('tHands').value = ''; $('tScore').value = ''; $('tWon').checked = true; updateTk(); lastAuto = {};
     $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true;
     whenTouched = false; $('whenBox').hidden = true; $('whenNote').hidden = false; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
@@ -719,6 +789,7 @@ $('switchBtn').addEventListener('click', () => { store.set('scoreboard-me', '');
     const cred = await signInAnonymously(auth);
     uid = cred.user.uid;
     db = makeDb(getFirestore(app));
+    try { ai = getAI(app, { backend: new GoogleAIBackend() }); } catch (e) { console.warn('Photo reading unavailable:', e); }
   } catch (e) {
     console.error(e);
     $('gLoad').textContent = "Couldn't connect to the scoreboard. Try reloading.";
