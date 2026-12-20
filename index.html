@@ -225,6 +225,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <ul>
         <li><b>Points:</b> in each game you get 1 point for every family member you beat.</li>
         <li><b>Ties:</b> tied players split the point, so you each get ½ for each other.</li>
+        <li><b>Best 3 count:</b> play as many games as you like, but only your three best game scores add up each day.</li>
         <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight.</li>
         <li><b>Wins:</b> first place in a game with at least two players. Most points in a day wins the day; most points in a week wins the week.</li>
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
@@ -662,6 +663,7 @@ function rankList(list, higher) {
   return s;
 }
 
+const BEST_OF = 3;
 function dayStats(day) {
   const byGame = {};
   for (const e of entries) if (e.date === day) (byGame[e.game] ||= []).push(e);
@@ -670,14 +672,16 @@ function dayStats(day) {
     const info = gameInfo(key, byGame[key][0]);
     const rows = rankList(byGame[key], info.higher);
     for (const r of rows) {
-      const p = (players[slug(r.player)] ||= { name: r.player, pts: 0, wins: 0, played: 0 });
-      p.pts += r.beat; p.played++;
+      const p = (players[slug(r.player)] ||= { name: r.player, pts: 0, wins: 0, played: 0, gp: [] });
+      p.gp.push(r.beat); p.played++;
       if (r.rank === 1 && rows.length > 1) p.wins++;
     }
     const nums = rows.map(r => r.puzzle).filter(Boolean);
     const puzzle = nums.sort((a,b) => nums.filter(v=>v===b).length - nums.filter(v=>v===a).length)[0];
     return { key, name: info.name, higher: info.higher, puzzle, rows };
   }).sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name));
+  // Best 3 count: only your three highest game scores add up each day
+  for (const p of Object.values(players)) p.pts = [...p.gp].sort((a, b) => b - a).slice(0, BEST_OF).reduce((a, b) => a + b, 0);
   return { games: out, players };
 }
 
@@ -709,7 +713,7 @@ function renderStandings(st) {
   if (tab === 'day') {
     list = Object.values(st.players);
     note = view === today() ? 'Today so far' : dayLabel(view);
-    metaOf = p => `${plural(p.wins, 'win')} · ${plural(p.played, 'game')}`;
+    metaOf = p => `${plural(p.wins, 'win')} · ${plural(p.played, 'game')}${p.played > BEST_OF ? ` · best ${BEST_OF} count` : ''}`;
     list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
   } else if (tab === 'week') {
     const start = weekStartOf(view);
