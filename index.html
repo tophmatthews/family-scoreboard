@@ -596,7 +596,7 @@ async function readShot(file) {
         const model = getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json' } });
         const res = await Promise.race([
           model.generateContent([SHOT_PROMPT, { inlineData: { data, mimeType: 'image/jpeg' } }]),
-          new Promise((_, no) => setTimeout(() => no(new Error('timed out waiting for App Check / Gemini')), 40000)),
+          new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 40000)),
         ]);
         out = JSON.parse(res.response.text().replace(/^```(json)?|```$/g, '').trim());
         break;
@@ -605,6 +605,8 @@ async function readShot(file) {
   } catch (e) { lastErr = e; console.warn(e); }
   if (!out) {
     const msg = String(lastErr?.message || lastErr || '');
+    if (/timed out/i.test(msg))
+      return say("Photo reading took too long. Close and reopen the page, then try again.", 1);
     if (/app check/i.test(msg))
       return say("Photo reading is blocked by Firebase App Check. In Firebase: App Check → APIs → Firebase AI Logic → turn enforcement off.", 1);
     if (/api-not-enabled|has not been used|is disabled/i.test(msg))
@@ -820,15 +822,16 @@ $('switchBtn').addEventListener('click', () => { store.set('scoreboard-me', '');
   if (!firebaseConfig || !firebaseConfig.projectId) { $('gLoad').textContent = 'Not connected to a database yet: fill in firebase-config.js.'; return; }
   try {
     const app = initializeApp(firebaseConfig);
+    if (recaptchaSiteKey) {
+      try { initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey), isTokenAutoRefreshEnabled: true }); }
+      catch (e) { console.warn('App Check unavailable:', e); }
+    }
     const auth = getAuth(app);
     const cred = await signInAnonymously(auth);
     uid = cred.user.uid;
     db = makeDb(getFirestore(app));
     try {
-      if (recaptchaSiteKey) {
-        initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey), isTokenAutoRefreshEnabled: true });
-        ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
-      }
+      if (recaptchaSiteKey) ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
     } catch (e) { console.warn('Photo reading unavailable:', e); }
   } catch (e) {
     console.error(e);
