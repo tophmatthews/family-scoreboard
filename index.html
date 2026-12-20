@@ -563,7 +563,7 @@ function updateWhen() {
 }
 
 // ---- Reading a screenshot with Gemini (Firebase AI Logic) ----
-const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 let ai = null;
 const SHOT_PROMPT = `This is a screenshot of a result from a daily online game. Reply with JSON only, in this shape:
 {"game": string or null, "shareText": string, "trickster": null or {"hands": number, "yourScore": number, "won": boolean, "date": "YYYY-MM-DD" or null}, "score": number or null, "puzzle": string or null}
