@@ -794,6 +794,8 @@ $('codeStep').addEventListener('submit', async e => {
     $('gMsg1').textContent = ''; $('gCode').value = '';
     afterJoin();
   } catch (err) {
+    // Already a member on this device? Then just go in.
+    try { if ((await db.doc('members/' + uid).get()).exists) { $('gMsg1').textContent = ''; $('gCode').value = ''; return afterJoin(); } } catch {}
     $('gMsg1').textContent = err?.code === 'permission-denied' ? "That passcode isn't right. Check with the family." : "Couldn't check the passcode. Try again.";
   }
 });
@@ -830,7 +832,10 @@ $('switchBtn').addEventListener('click', () => { store.set('scoreboard-me', '');
     return;
   }
   let member = false;
-  try { member = (await db.doc('members/' + uid).get()).exists; } catch {}
+  for (let i = 0; i < 3 && !member; i++) {
+    try { member = (await db.doc('members/' + uid).get()).exists; break; }
+    catch (e) { console.warn('Membership check failed, retrying', e); await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
   if (member) afterJoin(); else showGate('code');
 })();
 }

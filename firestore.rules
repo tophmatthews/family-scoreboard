@@ -16,7 +16,7 @@ service cloud.firestore {
     // Entering the right passcode creates this record for the visitor
     match /members/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['code','at'])
         && request.resource.data.code is string
         && request.resource.data.code.size() > 0 && request.resource.data.code.size() <= 60
