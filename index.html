@@ -151,7 +151,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <section id="race" class="race" aria-labelledby="raceTitle">
     <div class="racehead"><h2 id="raceTitle">GRAND PRIX</h2><p id="raceNote"></p></div>
     <div id="lanes"></div>
-    <p class="how">One space for every point this week. The race resets every Monday.</p>
+    <p class="how">The slowest race in the league: one space for every point this week. Resets every Monday.</p>
     <p id="status">Loading scores…</p>
   </section>
 
@@ -276,8 +276,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .lane .top b{font-weight:400}
 .track{position:relative;height:40px;background:#1b1842;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#2e2a63 30px 33px);overflow:hidden}
 .track .flag{position:absolute;right:0;top:0;bottom:0;width:14px;background-image:repeating-conic-gradient(#ece9ff 0 25%,#0b0a1c 0 50%);background-size:7px 7px}
-.car{position:absolute;top:4px;width:52px;height:32px;transition:left .6s steps(6)}
-.car::before{content:'';position:absolute;left:0;top:0;width:4px;height:4px;box-shadow:16px 0px 0 var(--c),20px 0px 0 var(--c),24px 0px 0 var(--c),28px 0px 0 var(--c),32px 0px 0 var(--c),12px 4px 0 var(--c),16px 4px 0 #bdf6ff,20px 4px 0 #bdf6ff,24px 4px 0 #bdf6ff,28px 4px 0 var(--c),32px 4px 0 var(--c),36px 4px 0 var(--c),0px 8px 0 var(--c),4px 8px 0 var(--c),12px 8px 0 var(--c),16px 8px 0 #bdf6ff,20px 8px 0 #bdf6ff,24px 8px 0 #bdf6ff,28px 8px 0 var(--c),32px 8px 0 var(--c),36px 8px 0 var(--c),40px 8px 0 var(--c),0px 12px 0 var(--c),4px 12px 0 var(--c),8px 12px 0 var(--c),12px 12px 0 var(--c),16px 12px 0 var(--c),20px 12px 0 var(--c),24px 12px 0 var(--c),28px 12px 0 var(--c),32px 12px 0 var(--c),36px 12px 0 var(--c),40px 12px 0 var(--c),44px 12px 0 var(--c),48px 12px 0 #fff7c2,0px 16px 0 #ff6b6b,4px 16px 0 var(--c),8px 16px 0 var(--c),12px 16px 0 var(--c),16px 16px 0 var(--c),20px 16px 0 var(--c),24px 16px 0 var(--c),28px 16px 0 var(--c),32px 16px 0 var(--c),36px 16px 0 var(--c),40px 16px 0 var(--c),44px 16px 0 var(--c),48px 16px 0 var(--c),4px 20px 0 #000,8px 20px 0 #000,12px 20px 0 #000,36px 20px 0 #000,40px 20px 0 #000,44px 20px 0 #000,4px 24px 0 #000,8px 24px 0 #a7a2d4,12px 24px 0 #000,36px 24px 0 #000,40px 24px 0 #a7a2d4,44px 24px 0 #000,8px 28px 0 #000,40px 28px 0 #000}
+.car{position:absolute;top:8px;width:52px;height:28px;transition:left .6s steps(6)}
+.car::before{content:'';position:absolute;left:0;top:0;width:4px;height:4px;box-shadow:16px 0px 0 var(--c),20px 0px 0 var(--c),24px 0px 0 var(--c),28px 0px 0 var(--c),12px 4px 0 var(--c),16px 4px 0 var(--c),28px 4px 0 var(--c),32px 4px 0 var(--c),8px 8px 0 var(--c),12px 8px 0 var(--c),20px 8px 0 var(--c),24px 8px 0 var(--c),32px 8px 0 var(--c),36px 8px 0 var(--c),44px 8px 0 #ece9ff,8px 12px 0 var(--c),12px 12px 0 var(--c),20px 12px 0 var(--c),28px 12px 0 var(--c),32px 12px 0 var(--c),36px 12px 0 var(--c),44px 12px 0 #9fd27c,8px 16px 0 var(--c),12px 16px 0 var(--c),16px 16px 0 var(--c),28px 16px 0 var(--c),32px 16px 0 var(--c),44px 16px 0 #9fd27c,48px 16px 0 #9fd27c,12px 20px 0 var(--c),16px 20px 0 var(--c),20px 20px 0 var(--c),24px 20px 0 var(--c),28px 20px 0 var(--c),32px 20px 0 var(--c),40px 20px 0 #9fd27c,44px 20px 0 #9fd27c,48px 20px 0 #9fd27c,0px 24px 0 #9fd27c,4px 24px 0 #9fd27c,8px 24px 0 #9fd27c,12px 24px 0 #9fd27c,16px 24px 0 #9fd27c,20px 24px 0 #9fd27c,24px 24px 0 #9fd27c,28px 24px 0 #9fd27c,32px 24px 0 #9fd27c,36px 24px 0 #9fd27c,40px 24px 0 #9fd27c,44px 24px 0 #9fd27c,48px 24px 0 #9fd27c}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tabs button{min-height:44px;padding:0 12px;font-size:11px;color:var(--sup);background:transparent;box-shadow:inset 0 0 0 3px var(--sup)}
 .tabs button[aria-selected=true]{background:var(--sup);color:#0b0a1c}
@@ -709,11 +709,11 @@ function renderRace() {
   const list = totals(entries, start, end > today() ? today() : end).sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
   const lap = Math.min(7, Math.round((parseDay(view < today() ? end : today()) - parseDay(start)) / 864e5) + 1);
   $('raceNote').textContent = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · day ${lap} of 7`;
-  if (!list.length) { $('lanes').innerHTML = '<div class="empty">No points yet this week. Engines idling.</div>'; return; }
+  if (!list.length) { $('lanes').innerHTML = '<div class="empty">No points yet this week. The snails are napping.</div>'; return; }
   const max = Math.max(1, ...list.map(p => p.pts));
   $('lanes').innerHTML = list.map(p => `<div class="lane" style="--c:${colorFor(p.name)}">
     <div class="top"><b style="color:var(--c)">${esc(p.name)}</b><span>${plural(p.pts, 'pt')} · ${plural(p.dayWins, 'day win')}</span></div>
-    <div class="track"><span class="flag"></span><span class="car" role="img" aria-label="${esc(p.name)}'s car" style="left:calc((100% - 70px) * ${(p.pts / max).toFixed(3)})"></span></div>
+    <div class="track"><span class="flag"></span><span class="car" role="img" aria-label="${esc(p.name)}'s snail" style="left:calc((100% - 70px) * ${(p.pts / max).toFixed(3)})"></span></div>
   </div>`).join('');
 }
 function streakInfo() {
