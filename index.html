@@ -600,7 +600,9 @@ async function readShot(file) {
   } catch (e) { lastErr = e; console.warn(e); }
   if (!out) {
     const msg = String(lastErr?.message || lastErr || '');
-    if (/api-not-enabled|not been used|disabled|firebasevertexai|generativelanguage|AI Logic/i.test(msg))
+    if (/app check/i.test(msg))
+      return say("Photo reading is blocked by Firebase App Check. In Firebase: App Check → APIs → Firebase AI Logic → turn enforcement off.", 1);
+    if (/api-not-enabled|has not been used|is disabled/i.test(msg))
       return say("Photo reading isn't switched on in Firebase yet: AI Services → AI Logic → Get started → Gemini Developer API.", 1);
     if (/quota|429|exhausted/i.test(msg)) return say("Photo reading hit today's free limit. Type the score in instead.", 1);
     return say("Couldn't read that screenshot. Type the score in instead. (" + msg.slice(0, 160) + ")", 1);
