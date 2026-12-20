@@ -1,11 +1,10 @@
-// Paste the config block from Firebase here:
-// Firebase console → Project settings → General → Your apps → Web app → "SDK setup and configuration" → Config.
-// These values are not secrets; Firebase expects them to be in the page. The rules in firestore.rules are what protect the data.
+// Firebase project settings (from Project settings → Your apps → Web app → Config).
+// These values are not secrets; Firebase expects them in the page. The rules in firestore.rules protect the data.
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyDRcBrV8RKJNaTaRmrCwXMjTGkDygfkox4",
+  authDomain: "family-scoreboard-758cd.firebaseapp.com",
+  projectId: "family-scoreboard-758cd",
+  storageBucket: "family-scoreboard-758cd.firebasestorage.app",
+  messagingSenderId: "834645668826",
+  appId: "1:834645668826:web:f91f39baeea3371dca06e3"
 };
