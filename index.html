@@ -251,6 +251,20 @@ const KNOWN = {
     const m = t.match(/krillion\s*#\s*([\d,]+)[^\n]*\n\s*([\d,]+)/i);
     return m && { puzzle: m[1], score: num(m[2]), display: String(num(m[2])) };
   }},
+  maptap: { name: 'MapTap', higher: true, parse(t) {
+    const f = t.match(/final\s+score\s*:?\s*([\d,]+)/i);
+    if (!f || !(/maptap/i.test(t) || /(\d{1,3}\D{1,8}){5}final\s+score/i.test(t))) return null;
+    const n = t.match(/#\s*([\d,]+)/);
+    const md = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i);
+    let date;
+    if (md) {
+      const m = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(md[1].toLowerCase()) / 3, now = new Date();
+      let d = new Date(now.getFullYear(), m, +md[2]);
+      if (ymd(d) > addDays(today(), 1)) d = new Date(now.getFullYear() - 1, m, +md[2]);
+      date = ymd(d);
+    }
+    return { puzzle: n ? n[1] : '', score: num(f[1]), display: String(num(f[1])), date };
+  }},
   wordle: { name: 'Wordle', higher: false, parse(t) {
     const m = t.match(/wordle\s+([\d,]+)\s+([1-6x])\s*\/\s*6/i);
     if (!m) return null;
@@ -267,7 +281,12 @@ function dirFromText(t) {
   return null;
 }
 // Puzzle numbers we know the start date of; other games learn it from saved scores
-const EPOCHS = { wordle: { puzzle: 0, date: '2021-06-19' } };
+const EPOCHS = {
+  wordle:   { puzzle: 0,   date: '2021-06-19' },
+  farflung: { puzzle: 77,  date: '2026-12-20' },
+  krillion: { puzzle: 158, date: '2026-12-20' },
+  maptap:   { puzzle: 66,  date: '2026-12-20' },
+};
 let whenTouched = false;
 let db = null, canWrite = true, uid = null, people = {}, me = null;
 let entries = [];          // plain copies of score docs in the loaded window
@@ -318,6 +337,7 @@ function roster() {
 function dayLabel(d) {
   if (d === today()) return 'Today';
   if (d === addDays(today(), -1)) return 'Yesterday';
+  if (d === addDays(today(), 1)) return 'Tomorrow';
   return parseDay(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
@@ -485,20 +505,20 @@ function detect() {
 }
 
 function anchorFor(game) {
+  if (EPOCHS[game]) return EPOCHS[game];
   let best = null;
   for (const e of entries) {
     if (e.game !== game || !/^[\d,]+$/.test(String(e.puzzle || ''))) continue;
     if (!best || (e.at || 0) > (best.at || 0)) best = e;
   }
-  if (best) return { puzzle: num(best.puzzle), date: best.date };
-  return EPOCHS[game] || null;
+  return best ? { puzzle: num(best.puzzle), date: best.date } : null;
 }
 function dateFor(game, puzzle) {
   if (!game || !/^[\d,]+$/.test(String(puzzle || '').trim())) return null;
   const a = anchorFor(game);
   if (!a) return null;
   const d = addDays(a.date, num(puzzle) - a.puzzle);
-  if (d > today()) return today();               // a time-zone head start counts as today
+  if (d > addDays(today(), 1)) return null;      // further ahead than any game rolls over: don't trust it
   if (d < addDays(today(), -60)) return null;    // numbering changed: don't trust it
   return d;
 }
@@ -506,9 +526,9 @@ function updateWhen() {
   if (whenTouched) return;
   const game = parsed ? parsed.game : slug($('mGame').value || '');
   const puzzle = parsed ? parsed.puzzle : $('mNum').value;
-  const d = dateFor(game, puzzle);
+  const d = (parsed && parsed.date) || dateFor(game, puzzle);
   $('when').value = d || today();
-  $('whenNote').innerHTML = `Day played: <b>${esc(dayLabel($('when').value))}</b>${d && d !== today() ? ` <span>(from puzzle #${esc(puzzle)})</span>` : ''} <button type="button" class="linkbtn" id="whenChange">change</button>`;
+  $('whenNote').innerHTML = `Day played: <b>${esc(dayLabel($('when').value))}</b>${d && d !== today() ? ` <span>(${parsed && parsed.date ? 'from the date in the result' : 'from puzzle #' + esc(puzzle)})</span>` : ''} <button type="button" class="linkbtn" id="whenChange">change</button>`;
 }
 
 function say(text, err) { $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }

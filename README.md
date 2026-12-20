@@ -23,4 +23,4 @@ Hosted on GitHub Pages; scores are stored in Firebase Firestore.
 
 ## Recognised games
 
-Farflung, Krillion and Wordle are read automatically. Any other game is entered once by name with "higher or lower wins", and remembered after that.
+Farflung, Krillion, MapTap and Wordle are read automatically, and their puzzle numbers set the day played. Any other game is entered once by name with "higher or lower wins", and remembered after that.
