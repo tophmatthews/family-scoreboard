@@ -133,6 +133,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #msg.err{color:var(--acc)}
 .dirnote{margin:0;font-size:15px}.dirnote b{font-weight:800}.dirnote span{color:var(--mute)}
 #whenNote{flex:1 1 12em}
+.wip{font-style:normal;font-size:11px;font-weight:700;text-decoration:none;display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--ink);vertical-align:middle}
 .shot{cursor:pointer;display:inline-flex;align-items:center}
 .chk{display:flex!important;align-items:center;gap:8px;grid-column:1/-1;min-height:44px}.chk input{width:20px!important;height:20px}.chk span{color:var(--mute);font-weight:400}
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
@@ -157,8 +158,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div style="display:flex;flex-wrap:wrap;gap:4px 18px">
       <button type="button" id="manualBtn" class="linkbtn">Type a score in instead</button>
       <button type="button" id="tkBtn" class="linkbtn">Add a Trickster 500 game</button>
-      <label class="linkbtn shot">Read a screenshot<input type="file" id="shotFile" accept="image/*" hidden></label>
-      <button type="button" id="shotPaste" class="linkbtn">Paste a screenshot</button>
+      <label class="linkbtn shot">Read a screenshot <em class="wip">work in progress</em><input type="file" id="shotFile" accept="image/*" hidden></label>
+      <button type="button" id="shotPaste" class="linkbtn">Paste a screenshot <em class="wip">work in progress</em></button>
     </div>
     <div id="manual" hidden style="display:grid;gap:12px">
       <div class="row2">
@@ -329,7 +330,7 @@ const GAME_LINKS = [
   { key: 'krillion', name: 'Krillion', url: 'https://krillion.io', how: 'After the Daily Dive, tap Share to copy your result, then paste it here.' },
   { key: 'maptap', name: 'MapTap', url: 'https://www.maptap.gg', how: 'At the end, tap Share to copy the text (it starts with www.maptap.gg and the date), then paste it here.' },
   { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
-  { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so screenshot the final scorecard and use Paste a screenshot, or tap Add a Trickster 500 game and enter hands played and your score. Losses don't count." },
+  { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so tap Add a Trickster 500 game and enter hands played and your score (or try Paste a screenshot, a work in progress). Losses don't count." },
 ];
 function renderTodo() {
   const box = $('todoBox');
@@ -627,7 +628,7 @@ function setWhenFixed(d, why) {
 function openManual() { $('manual').hidden = false; $('manualBtn').hidden = true; }
 async function readShot(file) {
   if (!ai) return say("Photo reading isn't switched on yet.", 1);
-  say('Reading the screenshot…');
+  say('Reading the screenshot… (photo reading is a work in progress; if it fails, type the score in)');
   let out = null, lastErr = null;
   try {
     const data = await shrinkImage(file);
