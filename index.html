@@ -148,13 +148,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .linkbtn{background:none;border:0;padding:0;min-height:32px;color:var(--sup);text-decoration:underline;font-size:14px;justify-self:start}
 </style>
 <div class="wrap board">
-  <section id="race" class="race" aria-labelledby="raceTitle">
-    <div class="racehead"><h2 id="raceTitle">GRAND PRIX</h2><p id="raceNote"></p></div>
-    <div id="lanes"></div>
-    <p class="how">The slowest race in the league: one space for every point this week. Resets every Monday.</p>
-    <p id="status">Loading scores…</p>
-  </section>
-
   <section class="ammo" id="ammoBox" aria-label="Trash talk">
       <p id="ammoLine" aria-live="polite"></p>
       <span class="ammobtns">
@@ -162,6 +155,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <button type="button" id="ammoCopy">COPY</button>
       </span>
     </section>
+
+  <section id="race" class="race" aria-labelledby="raceTitle">
+    <div class="racehead"><h2 id="raceTitle">WEEKLY GRAND PRIX</h2><p id="raceNote"></p></div>
+    <div id="lanes"></div>
+    <p class="how">The slowest race in the league: one space for every point this week. Resets every Monday.</p>
+    <p id="status">Loading scores…</p>
+  </section>
+
 
   <form id="add" autocomplete="off">
     <h2>Add a score</h2>
@@ -260,8 +261,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .g .wait{padding:10px 16px;font-size:13px;color:var(--mute);border-top:1px dashed var(--line)}
 </style>
 <style>
-.board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"race" "ammo" "add" "scores" "todo" "games" "extra"}
-@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"race race" "ammo ammo" "scores add" "games todo" "games extra";grid-template-rows:auto auto auto auto 1fr;align-items:start}}
+.board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ammo" "race" "add" "scores" "todo" "games" "extra"}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"ammo ammo" "race race" "scores add" "games todo" "games extra";grid-template-rows:auto auto auto auto 1fr;align-items:start}}
 #race{grid-area:race}#ammoBox{grid-area:ammo}#add{grid-area:add}#scores{grid-area:scores}#todoBox{grid-area:todo}#gamesBox{grid-area:games}#extraBox{grid-area:extra}
 .race,.scores,.panel{background:var(--card);padding:18px 20px;display:grid;gap:12px;align-content:start}
 .racehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -468,55 +469,90 @@ function hashStr(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt
 function pick(arr, key) { return arr[hashStr(view + '|' + key) % arr.length]; }
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const GAME_JABS = {
-  farflung: ['Maybe buy a globe.', 'Google Maps is free, {l}.', 'Geography class called. It wants a word.'],
-  maptap: ['Maybe buy a globe.', 'Somebody get {l} an atlas for Christmas.', '{l} thinks Australia is a state.'],
-  krillion: ['Stick to the plankton, {l}.', '{l} is still in the shallow end.', 'Even the krill are laughing.'],
-  eraly: ['History is not {l}\'s subject.', '{l} needs a time machine. Or a textbook.', 'Who let {l} near a history test?'],
-  'trickster-500': ['The bots carried harder than {l}.', 'Shuffle up and try again, {l}.', '{l} should stick to Go Fish.'],
-  wordle: ['Vowels are free, {l}.', '{l} needs a dictionary.', 'Five letters, {l}. Just five.'],
+  farflung: ['Maybe buy a globe.', 'Google Maps is free, {l}.', 'Geography class called. It wants a word.', 'Are you even on this planet, {l}?', '{l}\'s guesses need a passport.', 'Did {l} play with their eyes closed?'],
+  maptap: ['Maybe buy a globe.', 'Somebody get {l} an atlas for Christmas.', '{l} thinks Australia is a state.', '{l} tapped the ocean again, didn\'t they.', 'North is up, {l}. Up.', 'Did {l} hold the map upside down?'],
+  krillion: ['Stick to the plankton, {l}.', '{l} is still in the shallow end.', 'Even the krill are laughing.', 'The whales are not impressed, {l}.', 'Bottom-feeder behavior, {l}.', 'Swim harder, {l}.'],
+  eraly: ['History is not {l}\'s subject.', '{l} needs a time machine. Or a textbook.', 'Who let {l} near a history test?', '{l} thinks the Middle Ages were last Tuesday.', 'Wrong century, {l}.', '{l} is history. Literally.'],
+  'trickster-500': ['The bots carried harder than {l}.', 'Shuffle up and try again, {l}.', '{l} should stick to Go Fish.', 'Even the bots felt bad for {l}.', 'Count your trumps, {l}.', '{l} bid with their heart, not their head.'],
+  wordle: ['Vowels are free, {l}.', '{l} needs a dictionary.', 'Five letters, {l}. Just five.', 'The letters were right there, {l}.', 'Try a starting word with vowels, {l}.', 'Spelling is hard, huh {l}?'],
 };
+const ANY_JAB = ['Better luck tomorrow, {l}. You\'ll need it.', '{l} will get them next time. Probably.', 'Chin up, {l}. Not that high.'];
 const BEAT = [
-  '{w} just served {l} a {by} beatdown on {g}.',
+  '{w} just served {l} a beatdown on {g}, {by}.',
   '{l} got cooked by {w} on {g}, {by}. Well done, actually.',
   'Breaking: {w} embarrasses {l} on {g}, {by}.',
   '{l} lost to {w} on {g} {by}. Thoughts and prayers.',
   '{w} over {l} on {g}, {by}. Not close. Never was.',
-  '{w} took {l} to school on {g}. Class dismissed, {by}.',
+  '{w} took {l} to school on {g}. Class dismissed.',
+  '{g} report: {w} wins, {l} sulks, {by}.',
+  '{w} beat {l} on {g} {by} and will not shut up about it.',
+  '{l} brought a spoon to a {g} knife fight. {w} wins {by}.',
+  '{w} 1, {l} 0 on {g}. Write it down.',
+  '{l}, {w} beat you on {g} {by}. Thought you should hear it from us.',
+  'Moment of silence for {l}\'s {g} score.',
+  '{l} played {g} today. {w} played it better, {by}.',
+  '{w} sends {l} home on {g}, {by}.',
+  'Scoreboard says {w} beat {l} on {g} {by}. Scoreboard does not lie.',
+  '{l} tried their best on {g}. That\'s the sad part.',
 ];
-const BLOWOUT = ['That wasn\'t a loss, {l}. That was a cry for help.', '{w} won {g} {by}. Someone check on {l}.', '{g} blowout: {w} {by}. {l} may need a minute.'];
-const TIE = ['{a} and {b} tied on {g} at {s}. Neither of you should be proud.', 'Dead heat on {g} between {a} and {b}. Rematch or hush.', '{a} and {b} tied on {g}. Boring. Somebody lose.'];
-const UNDEFEATED = ['{p} is {n} for {n} today. Somebody stop them.', '{p} is undefeated today. The rest of you are decorative.', '{p} went {n} for {n}. Insufferable, and rightly so.'];
-const LAST = ['{p} is bringing up the rear with {pts}. Even the snail is embarrassed.', '{p}: {pts}. Sore loser of the day, current frontrunner.', '{p} is in last with {pts}. Participation trophy is in the mail.'];
-const DUCKING = ['{p} hasn\'t played {gs} yet. Scared?', 'Still waiting on {p} for {gs}. Chicken?', '{p} is ducking {gs}. We see you.'];
-const NOSHOW = ['{p} hasn\'t played a single game today. Forfeit accepted.', '{p} is a no-show today. Free points for everyone.', 'Has anyone checked on {p}? Zero games today.'];
+const BLOWOUT = [
+  'That wasn\'t a loss, {l}. That was a cry for help.',
+  '{w} won {g} {by}. Someone check on {l}.',
+  '{g} blowout: {w} {by}. {l} may need a minute.',
+  '{w} beat {l} on {g} {by}. Call the mercy rule.',
+  '{l} on {g} today: a cautionary tale. {w} wins {by}.',
+  'Somebody call {l} a ride home. {w} won {g} {by}.',
+  '{g}: {w} {by}. {l} should consider a new hobby.',
+  'Was {l} even trying on {g}? {w} wins {by}.',
+];
+const CLOSE = [
+  '{w} edges {l} on {g}, {by}. Photo finish.',
+  '{l} lost {g} {by}. So close it hurts. Good.',
+  '{w} by a whisker on {g}. {l} will be up all night about this one.',
+  '{w} over {l} on {g}, {by}. Squeaker. Still counts.',
+  '{w} survived {l} on {g}, {by}. Sweaty.',
+];
+const TIE = ['{a} and {b} tied on {g} at {s}. Neither of you should be proud.', 'Dead heat on {g} between {a} and {b}. Rematch or hush.', '{a} and {b} tied on {g}. Boring. Somebody lose.', '{a} and {b} tied on {g}. Great minds, average results.', '{a} and {b}: same {g} score. Settle it at dinner.', 'Tie on {g}. {a} and {b} both lose, technically.'];
+const UNDEFEATED = ['{p} is {n} for {n} today. Somebody stop them.', '{p} is undefeated today. The rest of you are decorative.', '{p} went {n} for {n}. Insufferable, and rightly so.', '{p} won all {n} today. Bow down.', '{p} swept the board, {n} for {n}. Sore losers, line up.', 'Perfect day for {p}. Expect to hear about it at dinner.'];
+const LEADER = ['{p} leads the day with {pts}. Enjoy it while it lasts.', '{p} is on top with {pts}. The crown is on loan.', '{p} has {pts} and the ego to match.', 'Top dog today: {p}, {pts}. Everyone else, step it up.', '{p} leads with {pts}. Taking questions after.'];
+const LAST = ['{p} is bringing up the rear with {pts}. Even the snail is embarrassed.', '{p}: {pts}. Sore loser of the day, current frontrunner.', '{p} is in last with {pts}. Participation trophy is in the mail.', '{p} finishes with {pts}. Tomorrow is a new day. Please.', '{p}: {pts}. The League salutes your sacrifice.', '{p} has {pts} today. At least you\'re consistent.', '{p} is holding down last place with {pts}. Somebody has to.', '{p} with {pts}. Bold strategy.'];
+const DUCKING = ['{p} hasn\'t played {gs} yet. Scared?', 'Still waiting on {p} for {gs}. Chicken?', '{p} is ducking {gs}. We see you.', '{gs} is waiting for you, {p}. So are we.', '{p} and {gs}: still not on speaking terms.', '{p} is avoiding {gs} like it owes them money.', 'Day isn\'t over, {p}. {gs} is still there.'];
+const NOSHOW = ['{p} hasn\'t played a single game today. Forfeit accepted.', '{p} is a no-show today. Free points for everyone.', 'Has anyone checked on {p}? Zero games today.', '{p} has played zero games today. Bold.', '{p} is missing in action. Send a snail.', '{p} skipped today. Sore loser behavior, in advance.'];
 const STREAK = {
-  win: ['{p} has won {n} days in a row. Insufferable.', '{p} is on a {n}-day heater. Someone humble them.'],
-  play: ['{p} has played {n} days straight. Get a hobby. Oh wait.', '{p}: {n} days in a row. Dedication or a cry for help?'],
-  cold: ['{p} hasn\'t won a day in {n} tries. Thoughts and prayers.', '{p} is 0 for the last {n} days. The snail believes in you.'],
+  win: ['{p} has won {n} days in a row. Insufferable.', '{p} is on a {n}-day heater. Someone humble them.', '{n} straight day wins for {p}. Someone hide their phone.', '{p} has won {n} days straight. Time for an intervention.', '{p}: {n} days on top. The dynasty talk has begun.'],
+  play: ['{p} has played {n} days straight. Get a hobby. Oh wait.', '{p}: {n} days in a row. Dedication or a cry for help?', '{p} has shown up {n} days running. Attendance award, at least.', '{n} straight days for {p}. Commitment, if not results.'],
+  cold: ['{p} hasn\'t won a day in {n} tries. Thoughts and prayers.', '{p} is 0 for the last {n} days. The snail believes in you.', '{p}: {n} days without a win. It builds character.', 'Win drought for {p}: {n} days and counting.', '{p} last won a day {n} days ago. Archaeologists are searching.'],
 };
-function ammoLines(st) {
+// round changes every time the box loops, so each pass through brings new takes
+function ammoLines(st, round = 0) {
   const lines = [];
+  const pk = (arr, key) => pick(arr, key + '#' + round);
   for (const g of st.games) {
     const r = g.rows;
     if (r.length < 2) continue;
     const top = r.filter(x => x.rank === 1);
     if (top.length > 1) {
-      lines.push(fill(pick(TIE, 'tie' + g.key), { a: top[0].player, b: top[1].player, g: g.name, s: top[0].display }));
+      lines.push(fill(pk(TIE, 'tie' + g.key), { a: top[0].player, b: top[1].player, g: g.name, s: top[0].display }));
       continue;
     }
     const w = top[0], l = r.find(x => x.rank > 1);
     const v = { w: w.player, l: l.player, g: g.name, by: margin(g.key, w, l, g.higher) };
-    const big = g.key !== 'trickster-500' && Math.abs(w.score - l.score) / Math.max(1, Math.abs(w.score), Math.abs(l.score)) > 0.4;
-    let line = fill(pick(big ? BLOWOUT : BEAT, 'beat' + g.key), v);
-    const jabs = GAME_JABS[g.key];
-    if (jabs && hashStr(view + g.key) % 2 === 0) line += ' ' + fill(pick(jabs, 'jab' + g.key), v);
+    const rel = Math.abs(w.score - l.score) / Math.max(1, Math.abs(w.score), Math.abs(l.score));
+    const pool = g.key === 'trickster-500' ? BEAT : rel > 0.4 ? BLOWOUT : rel < 0.03 ? CLOSE : BEAT;
+    let line = fill(pk(pool, 'beat' + g.key), v);
+    if (hashStr(view + g.key + round) % 2 === 0) line += ' ' + fill(pk(GAME_JABS[g.key] || ANY_JAB, 'jab' + g.key), v);
     lines.push(line);
   }
   const ps = Object.values(st.players);
-  for (const p of ps) if (p.played >= 2 && p.wins === p.played) lines.push(fill(pick(UNDEFEATED, 'undef' + p.name), { p: p.name, n: p.wins }));
+  const undefeated = new Set();
+  for (const p of ps) if (p.played >= 2 && p.wins === p.played) { undefeated.add(p.name); lines.push(fill(pk(UNDEFEATED, 'undef' + p.name), { p: p.name, n: p.wins })); }
+  if (ps.length >= 2) {
+    const hi = Math.max(...ps.map(p => p.pts)), leaders = ps.filter(p => p.pts === hi);
+    if (hi > 0 && leaders.length === 1 && !undefeated.has(leaders[0].name)) lines.push(fill(pk(LEADER, 'lead'), { p: leaders[0].name, pts: plural(hi, 'point') }));
+  }
   if (ps.length >= 3) {
     const low = Math.min(...ps.map(p => p.pts)), bottom = ps.filter(p => p.pts === low);
-    if (bottom.length === 1) lines.push(fill(pick(LAST, 'last'), { p: bottom[0].name, pts: plural(low, 'point') }));
+    if (bottom.length === 1) lines.push(fill(pk(LAST, 'last'), { p: bottom[0].name, pts: plural(low, 'point') }));
   }
   if (view === today()) {
     const who = roster();
@@ -527,13 +563,13 @@ function ammoLines(st) {
     }
     const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
     for (const [n, gs] of Object.entries(owes)) lines.push(gs.length >= st.games.length && gs.length > 1
-      ? fill(pick(NOSHOW, 'no' + n), { p: n }) : fill(pick(DUCKING, 'duck' + n), { p: n, gs: list(gs) }));
-    for (const l of streakInfo()) lines.push(fill(pick(STREAK[l.kind], 'st' + l.kind + l.who), { p: l.who, n: l.n }));
+      ? fill(pk(NOSHOW, 'no' + n), { p: n }) : fill(pk(DUCKING, 'duck' + n), { p: n, gs: list(gs) }));
+    for (const l of streakInfo()) lines.push(fill(pk(STREAK[l.kind], 'st' + l.kind + l.who), { p: l.who, n: l.n }));
   }
-  // shuffle into a stable daily order so the spiciest lines don't always come last
-  return lines.map(t => [hashStr(view + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 12);
+  // shuffle into a stable order so the spiciest lines don't always come last
+  return lines.map(t => [hashStr(view + round + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 16);
 }
-let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '';
+let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '', ammoSt = null, ammoRound = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function showAmmo(animate) {
   const el = $('ammoLine');
@@ -543,12 +579,18 @@ function showAmmo(animate) {
 }
 function startAmmo() {
   clearInterval(ammoTimer);
-  if (ammoNow.length > 1 && !calm()) ammoTimer = setInterval(() => { if (document.hidden) return; ammoIdx = (ammoIdx + 1) % ammoNow.length; showAmmo(true); }, 5000);
+  if (ammoNow.length > 1 && !calm()) ammoTimer = setInterval(() => { if (document.hidden) return; advanceAmmo(); }, 5000);
+}
+function advanceAmmo() {
+  ammoIdx++;
+  if (ammoIdx >= ammoNow.length && ammoSt) { ammoIdx = 0; ammoRound++; ammoNow = ammoLines(ammoSt, ammoRound); ammoKey = ammoLines(ammoSt, 0).join('|'); }
+  showAmmo(true);
 }
 function renderAmmo(st) {
+  ammoSt = st;
   const next = ammoLines(st), key = next.join('|');
   if (key === ammoKey) return;
-  ammoKey = key; ammoNow = next;
+  ammoKey = key; ammoNow = next; ammoRound = 0;
   if (ammoIdx >= ammoNow.length) ammoIdx = 0;
   showAmmo(false); startAmmo();
 }
@@ -557,7 +599,7 @@ async function copyText(t, btn) {
   catch { say("Couldn't copy. Long-press the line to copy it instead.", 1); }
 }
 $('ammoCopy').addEventListener('click', e => { if (ammoNow.length) copyText(ammoNow[ammoIdx % ammoNow.length], e.currentTarget); });
-$('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; ammoIdx = (ammoIdx + 1) % ammoNow.length; showAmmo(true); startAmmo(); });
+$('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; advanceAmmo(); startAmmo(); });
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', startAmmo); } catch {}
 
 function renderTodo() {
