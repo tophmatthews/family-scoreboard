@@ -11,13 +11,13 @@
 <meta name="apple-mobile-web-app-title" content="Sore Losers">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0a1c;--card:#120f2e;--ink:#ecE9ff;--mute:#a7a2d4;--line:#3a3570;--acc:#ff4fd8;--sup:#3cf2ff;--gold:#ffe14d;--grn:#7dff7a;--org:#ff8a3c;--px:"Press Start 2P",monospace}
+:root{color-scheme:dark;--bg:#0b0a1c;--card:#120f2e;--ink:#ecE9ff;--mute:#cfcaf5;--line:#3a3570;--acc:#ff4fd8;--sup:#3cf2ff;--gold:#ffe14d;--grn:#7dff7a;--org:#ff8a3c;--px:"Press Start 2P",monospace}
 :root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.3 VT323,ui-monospace,monospace;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 2px,transparent 2px 4px);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'JetBrains Mono',ui-monospace,monospace;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 2px,transparent 2px 4px);overflow-x:clip}
 h1,h2,h3{font-stretch:112%;font-weight:850;line-height:1.05;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 button,input,textarea{font:inherit;color:inherit}
@@ -301,7 +301,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .board h2{font-size:clamp(13px,1.6vw,16px)!important}
 .ammo{margin-top:0!important}
 @media (max-width:600px){.top h1{text-shadow:3px 3px 0 var(--acc)}.top .wrap{padding-block:14px}}
-#standings .pts small{font-family:VT323,monospace!important;font-size:19px!important;margin-top:4px}
+#standings .pts small{font-family:'JetBrains Mono',monospace!important;font-size:19px!important;margin-top:4px}
 .g .raw{font-size:22px!important;line-height:1.35!important;color:var(--ink)!important;letter-spacing:1px}
 *{border-radius:0!important}
 h1,h2,h3{font-family:var(--px);font-weight:400!important;font-stretch:normal!important;letter-spacing:.5px;line-height:1.3!important}
@@ -320,22 +320,22 @@ h1,h2,h3{font-family:var(--px);font-weight:400!important;font-stretch:normal!imp
 #standings .nm{font-size:30px!important;font-weight:400!important}
 #standings .meta,#standings .pts small,.how,.todo li span,.g .wait,.sechead p,#status,.dirnote,.detect,#msg,.linkbtn{font-size:19px!important}
 .bar,.wk .wb{height:10px!important}
-input,textarea,#gate input,#add input,#add textarea{font-family:VT323,ui-monospace,monospace!important;font-size:22px!important;border:0!important;box-shadow:inset 0 0 0 3px var(--line);background:#07061a!important}
+input,textarea,#gate input,#add input,#add textarea{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:22px!important;border:0!important;box-shadow:inset 0 0 0 3px var(--line);background:#07061a!important}
 #add label,#gate label{font-size:20px!important;font-weight:400!important}
 button{font-family:var(--px);font-size:12px;border:0;box-shadow:inset 0 0 0 3px var(--line)}
 #save,.primary{background:var(--gold)!important;color:#0b0a1c!important;font-family:var(--px)!important;font-size:14px!important;font-weight:400!important;box-shadow:4px 4px 0 var(--acc)!important;border:0!important}
 .people button{font-family:var(--px)!important;font-size:12px!important;font-weight:400!important}
-.linkbtn{font-family:VT323,ui-monospace,monospace;box-shadow:none;color:var(--sup)}
+.linkbtn{font-family:'JetBrains Mono',ui-monospace,monospace;box-shadow:none;color:var(--sup)}
 .wip{font-family:var(--px)!important;font-size:8px!important;background:var(--gold)!important;color:#0b0a1c!important}
 .g{border:0!important;box-shadow:0 -4px 0 0 var(--c),0 4px 0 0 var(--c),-4px 0 0 0 var(--c),4px 0 0 0 var(--c);--c:var(--sup)}
 #games .g:nth-child(5n+2){--c:var(--acc)}#games .g:nth-child(5n+3){--c:var(--gold)}#games .g:nth-child(5n+4){--c:var(--grn)}#games .g:nth-child(5n+5){--c:var(--org)}
 .g header{background:transparent!important;border-bottom:3px solid var(--c)!important}
-.g h3{font-size:13px!important;color:var(--c)}.g h3 span{font-family:VT323,monospace;font-size:20px}
+.g h3{font-size:13px!important;color:var(--c)}.g h3 span{font-family:'JetBrains Mono',monospace;font-size:20px}
 .g .r{font-family:var(--px);font-size:16px!important;font-weight:400!important}
 .g .p{font-size:26px!important;font-weight:400!important}.g .s{font-size:28px!important;color:var(--gold)}
 .g li,.g .wait{border-color:var(--line)!important}
-.g .x{box-shadow:none;font-family:VT323,monospace;font-size:24px!important}
-.wk{border:0!important;box-shadow:inset 0 0 0 3px var(--line)}.wk b{font-size:26px!important;font-weight:400!important}.wk .n{font-family:var(--px);font-size:11px!important;font-weight:400!important}.wk .n small{font-family:VT323,monospace;font-size:19px}
+.g .x{box-shadow:none;font-family:'JetBrains Mono',monospace;font-size:24px!important}
+.wk{border:0!important;box-shadow:inset 0 0 0 3px var(--line)}.wk b{font-size:26px!important;font-weight:400!important}.wk .n{font-family:var(--px);font-size:11px!important;font-weight:400!important}.wk .n small{font-family:'JetBrains Mono',monospace;font-size:19px}
 .wk .wb i{background:var(--acc)!important}
 .todo a{font-family:var(--px)!important;font-size:13px!important;font-weight:400!important;color:var(--sup)!important}
 .todo li{background:transparent!important;box-shadow:inset 0 0 0 2px var(--line)}
@@ -351,6 +351,20 @@ button{font-family:var(--px);font-size:12px;border:0;box-shadow:inset 0 0 0 3px 
 @keyframes ammoIn{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){#ammoLine.in{animation:none}}
 @media (max-width:520px){.ammohead h2{font-size:13px!important}}
+
+/* ---- Readable text (JetBrains Mono) ---- */
+.how,.dirnote,.detect,#msg,.linkbtn,.todo li span,.g .wait,.sechead p,#status,#standings .meta,#standings .pts small,.racehead p,.howto li,#gate p{font-size:14px!important;line-height:1.5!important}
+#standings .nm{font-size:19px!important;font-weight:600!important}
+.lane .top{font-size:15px}.lane .top b{font-weight:600}
+#ammoLine{font-size:16px!important;line-height:1.45!important}
+#add label,#gate label{font-size:14px!important;font-weight:600!important}
+input,textarea,#gate input,#add input,#add textarea{font-size:16px!important}
+.g .p{font-size:16px!important;font-weight:600!important}.g .s{font-size:17px!important;font-weight:600}
+.g .raw{font-size:14px!important;letter-spacing:0!important;line-height:1.55!important}
+.g h3 span{font-size:13px!important}.g .x{font-size:16px!important}
+.panel li{font-size:15px!important}
+.todo .done{font-size:15px}.howto summary{font-size:14px!important}
+.dirnote b,.detect b{font-weight:600}
 </style>
 
 <script type="module">
