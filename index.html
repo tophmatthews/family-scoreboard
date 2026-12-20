@@ -122,6 +122,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .howto summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--sup)}
 .howto li{background:none;padding:6px 0;border-top:1px solid var(--line);border-radius:0}
 .howto b{font-weight:800}
+.rules ul{margin:0;padding:0;list-style:none}
+.g.sealed .seal{margin:8px 0 2px;color:var(--mute);font-size:14px;line-height:1.5}
 #add{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;align-content:start}
 #add h2{margin:0}
 #add label{display:grid;gap:5px;font-weight:700;font-size:14px}
@@ -218,7 +220,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </div>
     <p id="scoreNote" class="how"></p>
     <ol id="standings"></ol>
-    <p class="how">Points: in each game you get 1 point for every family member you beat. A win is first place in a game with at least two players.</p>
+    <details class="howto rules">
+      <summary>House rules</summary>
+      <ul>
+        <li><b>Points:</b> in each game you get 1 point for every family member you beat.</li>
+        <li><b>Ties:</b> tied players split the point, so you each get ½ for each other.</li>
+        <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight.</li>
+        <li><b>Wins:</b> first place in a game with at least two players. Most points in a day wins the day; most points in a week wins the week.</li>
+        <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
+        <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
+        <li><b>One score per game per day.</b> First honest try only. No replays.</li>
+      </ul>
+    </details>
   </section>
 
   <section id="todoBox" class="todo">
@@ -455,6 +468,9 @@ const GAME_LINKS = [
 ];
 // ---- Trash talk ammo: brag lines built from the day's scores ----
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// ties split points, so totals can end in a half
+const fmtPts = n => Number.isInteger(n) ? String(n) : (Math.floor(n) || '') + '½';
+const ptsLabel = (n, w) => `${fmtPts(n)} ${w}${n === 1 ? '' : 's'}`;
 function margin(game, a, b, higher) {
   const d = Math.abs(a.score - b.score);
   const n = +d.toFixed(2);
@@ -550,11 +566,11 @@ function ammoLines(st, round = 0) {
   for (const p of ps) if (p.played >= 2 && p.wins === p.played) { undefeated.add(p.name); lines.push(fill(pk(UNDEFEATED, 'undef' + p.name), { p: p.name, n: p.wins })); }
   if (ps.length >= 2) {
     const hi = Math.max(...ps.map(p => p.pts)), leaders = ps.filter(p => p.pts === hi);
-    if (hi > 0 && leaders.length === 1 && !undefeated.has(leaders[0].name)) lines.push(fill(pk(LEADER, 'lead'), { p: leaders[0].name, pts: plural(hi, 'point') }));
+    if (hi > 0 && leaders.length === 1 && !undefeated.has(leaders[0].name)) lines.push(fill(pk(LEADER, 'lead'), { p: leaders[0].name, pts: ptsLabel(hi, 'point') }));
   }
   if (ps.length >= 3) {
     const low = Math.min(...ps.map(p => p.pts)), bottom = ps.filter(p => p.pts === low);
-    if (bottom.length === 1) lines.push(fill(pk(LAST, 'last'), { p: bottom[0].name, pts: plural(low, 'point') }));
+    if (bottom.length === 1) lines.push(fill(pk(LAST, 'last'), { p: bottom[0].name, pts: ptsLabel(low, 'point') }));
   }
   if (view === today()) {
     const who = roster();
@@ -625,6 +641,8 @@ const EPOCHS = {
 };
 let whenTouched = false;
 let db = null, canWrite = true, uid = null, people = {}, me = null;
+let rawEntries = [];       // everything loaded
+let hiddenGames = {};      // today: game -> players whose scores stay hidden until you add yours
 let entries = [];          // plain copies of score docs in the loaded window
 let games = {};            // custom games: slug -> {name, higher}
 let view = today();
@@ -640,7 +658,7 @@ function gameInfo(key, e) {
 function rankList(list, higher) {
   const s = list.map(e => ({ ...e })).sort((a, b) => higher ? b.score - a.score : a.score - b.score);
   s.forEach((e, i) => { e.rank = i && s[i-1].score === e.score ? s[i-1].rank : i + 1; });
-  s.forEach(e => { e.beat = s.filter(o => higher ? o.score < e.score : o.score > e.score).length; });
+  s.forEach(e => { e.beat = s.filter(o => higher ? o.score < e.score : o.score > e.score).length + s.filter(o => o !== e && o.score === e.score).length / 2; });
   return s;
 }
 
@@ -681,7 +699,7 @@ let tab = 'day', allEntries = null, allLoading = false;
 function standRow(p, i, list, max, meta) {
   return `<li><span class="rk">${i}</span>
     <div><div class="nm" style="color:${colorFor(p.name)}">${esc(p.name)}</div><div class="meta">${meta}</div></div>
-    <div class="pts">${p.pts}<small>${p.pts === 1 ? 'point' : 'points'}</small></div>
+    <div class="pts">${fmtPts(p.pts)}<small>${p.pts === 1 ? 'point' : 'points'}</small></div>
     <div class="bar"><i style="width:${(p.pts / max * 100).toFixed(1)}%;background:${colorFor(p.name)}"></i></div></li>`;
 }
 function renderStandings(st) {
@@ -712,7 +730,7 @@ function renderStandings(st) {
       }
       return;
     }
-    list = totals(allEntries, '0000-00-00', '9999-99-99');
+    list = totals(blind(allEntries).shown, '0000-00-00', '9999-99-99');
     note = 'Since the league began · points, then week wins';
     metaOf = p => `${plural(p.weekWins, 'week win')} · ${plural(p.dayWins, 'day win')}`;
     list.sort((a, b) => b.pts - a.pts || b.weekWins - a.weekWins || a.name.localeCompare(b.name));
@@ -739,7 +757,12 @@ function cleanRaw(raw) {
 
 function renderGames(st) {
   const who = roster();
-  $('gamesNote').textContent = st.games.length ? `${st.games.length} game${st.games.length===1?'':'s'} played ${view===today()?'today':'this day'}` : '';
+  const sealed = view === today() ? Object.entries(hiddenGames) : [];
+  const nGames = st.games.length + sealed.length;
+  $('gamesNote').textContent = nGames ? `${nGames} game${nGames===1?'':'s'} played ${view===today()?'today':'this day'}` : '';
+  const sealedHtml = sealed.map(([, h]) => `<article class="g sealed"><header><h3>${esc(h.name)}</h3><span>hidden</span></header>
+      <p class="seal">${h.players.map(n => `<b style="color:${colorFor(n)}">${esc(n)}</b>`).join(', ')} played. Add your score to see theirs.</p></article>`).join('');
+  if (!st.games.length && sealed.length) { $('games').innerHTML = sealedHtml; return; }
   if (!st.games.length) { $('games').innerHTML = `<div class="empty">Each game gets its own leaderboard here once someone adds a score.</div>`; return; }
   $('games').innerHTML = st.games.map(g => {
     const inGame = new Set(g.rows.map(r => slug(r.player)));
@@ -750,7 +773,7 @@ function renderGames(st) {
         <button class="x" type="button" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.player)}'s ${esc(g.name)} score">×</button>
         ${cleanRaw(r.raw) ? `<div class="raw">${esc(cleanRaw(r.raw))}</div>` : ''}</li>`).join('')}</ol>
       ${waiting.length ? `<div class="wait">Waiting on: ${waiting.map(esc).join(', ')}</div>` : ''}</article>`;
-  }).join('');
+  }).join('') + sealedHtml;
 }
 
 // ---- Week, all-time, race, streaks, records ----
@@ -790,7 +813,7 @@ function renderRace() {
   if (!list.length) { $('lanes').innerHTML = '<div class="empty">No points yet this week. The snails are napping.</div>'; return; }
   const max = Math.max(1, ...list.map(p => p.pts));
   $('lanes').innerHTML = list.map(p => `<div class="lane" style="--c:${colorFor(p.name)}">
-    <div class="top"><b style="color:var(--c)">${esc(p.name)}</b><span>${plural(p.pts, 'pt')} · ${plural(p.dayWins, 'day win')}</span></div>
+    <div class="top"><b style="color:var(--c)">${esc(p.name)}</b><span>${ptsLabel(p.pts, 'pt')} · ${plural(p.dayWins, 'day win')}</span></div>
     <div class="track"><span class="flag"></span><span class="car" role="img" aria-label="${esc(p.name)}'s snail" style="left:calc((100% - 70px) * ${(p.pts / max).toFixed(3)})"></span></div>
   </div>`).join('');
 }
@@ -832,7 +855,18 @@ function renderExtras() {
     : '<li class="how">No records yet.</li>';
 }
 
+// Blind reveal: today's scores for a game stay hidden until you've added yours. Everything unlocks at midnight.
+function blind(list) {
+  const t = today(), mine = slug(me || '');
+  const myGames = new Set(list.filter(e => e.date === t && slug(e.player) === mine).map(e => e.game));
+  const hide = e => e.date === t && slug(e.player) !== mine && !myGames.has(e.game);
+  return { shown: list.filter(e => !hide(e)), hidden: list.filter(hide) };
+}
 function render() {
+  const b = blind(rawEntries);
+  entries = b.shown;
+  hiddenGames = {};
+  for (const e of b.hidden) { const h = (hiddenGames[e.game] ||= { name: gameInfo(e.game, e).name, players: [] }); if (!h.players.includes(e.player)) h.players.push(e.player); }
   $('dayLabel').textContent = dayLabel(view);
   $('next').disabled = view >= today();
   const st = dayStats(view);
@@ -855,7 +889,7 @@ function subscribe() {
   $('status').textContent = 'Loading scores…';
   const timer = setTimeout(() => { $('status').textContent = "Can't reach the scoreboard yet. Scores may be out of date."; }, 10000);
   unsub = db.collection('scores').where('date', '>=', since).onSnapshot(snap => {
-    entries = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(e => typeof e.score === 'number' && e.player && e.game && e.date);
+    rawEntries = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(e => typeof e.score === 'number' && e.player && e.game && e.date);
     if (!snap.metadata.fromCache) { clearTimeout(timer); $('status').hidden = true; }
     render();
     updateWhen();
