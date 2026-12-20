@@ -9,6 +9,6 @@ export const firebaseConfig = {
   appId: "1:834645668826:web:f91f39baeea3371dca06e3"
 };
 
-// Google reCAPTCHA v3 *site* key (public), used by Firebase App Check so photo reading is allowed.
-// Leave empty to turn photo reading off. The matching *secret* key goes in Firebase → App Check, never here.
+// Google Cloud Fraud Defense (reCAPTCHA Enterprise) *site* key (public), used by Firebase App Check so photo reading is allowed.
+// Leave empty to turn photo reading off. Enter the same key in Firebase → App Check → your web app.
 export const recaptchaSiteKey = "";
