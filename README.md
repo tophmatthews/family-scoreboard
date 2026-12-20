@@ -1,6 +1,6 @@
 # Family scoreboard
 
-A daily leaderboard for the family's online games. Open the page, type your name, paste the game's share text, done. No accounts needed.
+A daily leaderboard for the family's online games. Enter the family passcode once, tap your name (or add it), then paste each game's share text. No accounts needed.
 
 Hosted on GitHub Pages; scores are stored in Firebase Firestore.
 
@@ -18,7 +18,8 @@ Hosted on GitHub Pages; scores are stored in Firebase Firestore.
 4. **Anonymous sign-in:** Build → Authentication → Get started → Sign-in method → Anonymous → Enable.
 5. **Web app:** Project settings (gear) → General → Your apps → `</>` icon → register any nickname (no Hosting) → copy the `firebaseConfig` values into `firebase-config.js`.
 6. **Pages:** GitHub repo → Settings → Pages → Source: Deploy from a branch → `main` / root → Save. The link appears there after a minute.
-7. **Lock to your site (optional):** Firebase → Authentication → Settings → Authorized domains: keep `<you>.github.io`, remove ones you don't use.
+7. **Family passcode:** Firestore → Data → Start collection → Collection ID `codes` → Document ID = the passcode in lowercase letters and numbers only (e.g. `matthews2026`) → add any field (e.g. `note` = `family`) → Save. To change the passcode later, add a new document and delete the old one (people already in stay in).
+8. **Lock to your site (optional):** Firebase → Authentication → Settings → Authorized domains: keep `<you>.github.io`, remove ones you don't use.
 
 ## Recognised games
 

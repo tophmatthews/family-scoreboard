@@ -30,6 +30,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .day{display:flex;align-items:center;gap:6px}
 .day button{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;font-weight:700}
 .day button:disabled{opacity:.35;cursor:default}
+.me{display:flex;align-items:center;gap:8px;font-size:15px;flex-basis:100%;justify-content:flex-end}
+.me b{font-weight:800}
+.me button{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;font-weight:700;min-height:36px}
 #dayLabel{font-weight:800;font-size:18px;min-width:9.5em;text-align:center}
 </style>
 <header class="top"><div class="wrap">
@@ -40,8 +43,44 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <button id="next" aria-label="Next day">›</button>
     <button id="todayBtn">Today</button>
   </nav>
+  <div class="me" id="meBox" hidden>Playing as <b id="meName"></b> <button id="switchBtn" type="button">Switch</button></div>
 </div></header>
 
+<style>
+#gate{max-width:560px;margin:0 auto;padding:40px 16px 60px}
+#gate .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:14px}
+#gate h2{font-size:clamp(26px,4vw,34px)}
+#gate p{margin:0}
+#gate label{display:grid;gap:5px;font-weight:700;font-size:14px}
+#gate input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.people{display:flex;flex-wrap:wrap;gap:10px}
+.people button{font-weight:750;font-size:17px;padding:0 18px}
+.people button:hover{border-color:var(--acc)}
+.primary{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff;font-weight:800;font-size:17px}
+.gmsg{color:var(--acc);font-size:14px;min-height:1.3em}
+#newName{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+<section id="gate">
+  <p id="gLoad">Connecting…</p>
+  <form id="codeStep" class="card" hidden autocomplete="off">
+    <h2>Family members only</h2>
+    <p>Enter the family passcode. You only need to do this once on each phone or computer.</p>
+    <label>Family passcode <input id="gCode" autocapitalize="off" spellcheck="false"></label>
+    <button class="primary" type="submit">Enter</button>
+    <p id="gMsg1" class="gmsg" role="status"></p>
+  </form>
+  <div id="nameStep" class="card" hidden>
+    <h2>Who are you?</h2>
+    <div id="peopleBtns" class="people"></div>
+    <form id="newName" autocomplete="off">
+      <label>Not on the list? Add your name <input id="gName" maxlength="30"></label>
+      <button class="primary" type="submit">Add me</button>
+    </form>
+    <p id="gMsg2" class="gmsg" role="status"></p>
+  </div>
+</section>
+
+<main id="app" hidden>
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;padding-block:28px}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
@@ -168,10 +207,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <p id="status">Loading scores…</p>
   <div id="week"></div>
 </section>
+</main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -184,7 +224,7 @@ function makeDb(fs) {
   });
   return {
     collection: p => q(collection(fs, p)),
-    doc: p => { const r = doc(fs, p); return { set: d => setDoc(r, d), delete: () => deleteDoc(r) }; },
+    doc: p => { const r = doc(fs, p); return { set: d => setDoc(r, d), delete: () => deleteDoc(r), get: () => getDoc(r).then(s => ({ exists: s.exists(), data: () => s.data() })) }; },
   };
 }
 {
@@ -224,7 +264,7 @@ function dirFromText(t) {
   if (/\b\d{1,2}:\d{2}\b/.test(t)) return false;  // a time like 1:23
   return null;
 }
-let db = null, canWrite = true;
+let db = null, canWrite = true, uid = null, people = {}, me = null;
 let entries = [];          // plain copies of score docs in the loaded window
 let games = {};            // custom games: slug -> {name, higher}
 let view = today();
@@ -265,6 +305,7 @@ function dayStats(day) {
 
 function roster() {
   const m = {};
+  for (const [k, n] of Object.entries(people)) m[k] = n;
   for (const e of [...entries].sort((a,b) => (a.at||0) - (b.at||0))) m[slug(e.player)] = e.player;
   return m;
 }
@@ -467,6 +508,7 @@ async function save(ev) {
       raw: $('paste').value.trim().slice(0, 600), at: Date.now()
     });
     store.set('scoreboard-who', who);
+    if (!people[slug(who)]) db.doc('people/' + slug(who)).set({ name: who }).catch(() => {});
     $('paste').value = ''; $('mGame').value = ''; $('mScore').value = ''; $('mNum').value = ''; lastAuto = {};
     $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
@@ -509,28 +551,96 @@ $('who').value = store.get('scoreboard-who') || '';
 $('when').value = view;
 render();
 
-(async () => {
-  if (!firebaseConfig || !firebaseConfig.projectId) {
-    $('status').textContent = 'Not connected to a database yet: fill in firebase-config.js.';
-    $('save').disabled = true;
-    return;
-  }
-  try {
-    const app = initializeApp(firebaseConfig);
-    await signInAnonymously(getAuth(app));
-    db = makeDb(getFirestore(app));
-  } catch (e) {
-    console.error(e);
-    $('status').textContent = "Couldn't connect to the scoreboard database. Try reloading.";
-    $('save').disabled = true;
-    return;
-  }
+// ---- Sign-on: family passcode, then pick your name ----
+const normCode = v => String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
+function showGate(step) {
+  $('app').hidden = true; $('meBox').hidden = true; $('gate').hidden = false;
+  $('gLoad').hidden = true;
+  $('codeStep').hidden = step !== 'code';
+  $('nameStep').hidden = step !== 'name';
+  if (step === 'name') renderPeople();
+  setTimeout(() => (step === 'code' ? $('gCode') : $('gName')).focus(), 0);
+}
+function enterApp() {
+  $('gate').hidden = true; $('app').hidden = false;
+  $('meBox').hidden = false; $('meName').textContent = me;
+  if (!$('who').value) $('who').value = me;
+  render();
+}
+function renderPeople() {
+  const list = Object.values(people).sort((a, b) => a.localeCompare(b));
+  $('peopleBtns').innerHTML = list.length
+    ? list.map(n => `<button type="button" data-name="${esc(n)}">${esc(n)}</button>`).join('')
+    : '<p>No one has joined yet. Add your name below.</p>';
+}
+function chooseMe(name) {
+  me = name; store.set('scoreboard-me', name);
+  $('who').value = name; store.set('scoreboard-who', name);
+  enterApp();
+}
+let started = false;
+function startData() {
+  if (started) return; started = true;
   subscribe();
   db.collection('games').onSnapshot(snap => {
     games = {};
     for (const d of snap.docs) { const g = d.data(); if (g?.name) games[d.id] = { name: String(g.name), higher: g.higher !== false }; }
     render();
   }, () => {});
+  db.collection('people').onSnapshot(snap => {
+    people = {};
+    for (const d of snap.docs) { const p = d.data(); if (p?.name) people[d.id] = String(p.name); }
+    if (!$('nameStep').hidden) renderPeople();
+    render();
+  }, () => {});
+}
+function afterJoin() {
+  startData();
+  const saved = store.get('scoreboard-me');
+  if (saved) { me = saved; enterApp(); } else showGate('name');
+}
+$('codeStep').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = normCode($('gCode').value);
+  if (!code) return;
+  $('gMsg1').textContent = 'Checking…';
+  try {
+    await db.doc('members/' + uid).set({ code, at: Date.now() });
+    $('gMsg1').textContent = ''; $('gCode').value = '';
+    afterJoin();
+  } catch (err) {
+    $('gMsg1').textContent = err?.code === 'permission-denied' ? "That passcode isn't right. Check with the family." : "Couldn't check the passcode. Try again.";
+  }
+});
+$('peopleBtns').addEventListener('click', e => { const b = e.target.closest('button[data-name]'); if (b) chooseMe(b.dataset.name); });
+$('newName').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('gName').value.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  const k = slug(name);
+  if (people[k]) return chooseMe(people[k]);
+  $('gMsg2').textContent = 'Adding…';
+  try { await db.doc('people/' + k).set({ name }); $('gMsg2').textContent = ''; $('gName').value = ''; chooseMe(name); }
+  catch { $('gMsg2').textContent = "Couldn't add that name. Try again."; }
+});
+$('switchBtn').addEventListener('click', () => { store.set('scoreboard-me', ''); me = null; showGate('name'); });
+
+(async () => {
+  if (!firebaseConfig || !firebaseConfig.projectId) { $('gLoad').textContent = 'Not connected to a database yet: fill in firebase-config.js.'; return; }
+  try {
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const cred = await signInAnonymously(auth);
+    uid = cred.user.uid;
+    db = makeDb(getFirestore(app));
+  } catch (e) {
+    console.error(e);
+    $('gLoad').textContent = "Couldn't connect to the scoreboard. Try reloading.";
+    return;
+  }
+  let member = false;
+  try { member = (await db.doc('members/' + uid).get()).exists; } catch {}
+  if (member) afterJoin(); else showGate('code');
 })();
 }
 </script>
