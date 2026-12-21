@@ -1247,7 +1247,8 @@ $('codeStep').addEventListener('submit', async e => {
   } catch (err) {
     // Already a member on this device? Then just go in.
     try { if ((await db.doc('members/' + uid).get()).exists) { $('gMsg1').textContent = ''; $('gCode').value = ''; return afterJoin(); } } catch {}
-    $('gMsg1').textContent = err?.code === 'permission-denied' ? "That passcode isn't right. Ask whoever invited you." : "Couldn't check the passcode. Try again.";
+    console.error('Join failed', err);
+    $('gMsg1').textContent = (err?.code === 'permission-denied' ? "That passcode isn't right. Ask whoever invited you." : "Couldn't check the passcode. Try again.") + ` (${err?.code || err?.message || 'unknown'} · ${location.host})`;
   }
 });
 $('peopleBtns').addEventListener('click', e => { const b = e.target.closest('button[data-name]'); if (b) chooseMe(b.dataset.name); });
