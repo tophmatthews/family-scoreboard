@@ -236,7 +236,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
-        <li><b>Retired games:</b> a game nobody plays for 14 days drops off Still to play. Kickoff round: the first clock is 7 days, so any game nobody plays by Dec 28 drops off. Paste a score for it and it's back. The Games panel shows what's popular and what's on life support.</li>
+        <li><b>Retired games:</b> a game that fewer than 2 people play in 14 days drops off Still to play. Kickoff round: the first clock is 7 days, so any game that fewer than 2 people play by Dec 28 drops off. Once 2 people play it again within the window, it's back. The Games panel shows what's popular and what's on life support.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
     </details>
@@ -261,7 +261,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="panel gamespop"><h2>GAMES</h2>
       <div class="gtabs" role="group" aria-label="Time range"><button type="button" data-gd="7" aria-pressed="true">7 DAYS</button><button type="button" data-gd="30" aria-pressed="false">30 DAYS</button></div>
       <ul id="gamePop"></ul>
-      <p class="how" style="margin:0">Players = different people who played it. A game nobody plays for 14 days (7 days for the first round) is retired from Still to play, and comes back the moment someone plays it.</p>
+      <p class="how" style="margin:0">Players = different people who played it. A game fewer than 2 people play in 14 days (7 days for the first round) is retired from Still to play. It comes back once 2 people play it.</p>
     </div>
     <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
   </section>
@@ -667,7 +667,12 @@ function isNew(key) {
   return FRESH_START > addDays(today(), -KICKOFF_DAYS);
 }
 const idleLimit = () => today() < addDays(FRESH_START, RETIRE_DAYS) ? KICKOFF_DAYS : RETIRE_DAYS;
-function isRetired(key) { if (isNew(key)) return false; const d = lastPlayed(key); return !d || d <= addDays(today(), -idleLimit()); }
+// Retired when fewer than 2 different people played it in the window (one person alone isn't a competition)
+function isRetired(key) {
+  if (isNew(key)) return false;
+  const from = addDays(today(), -(idleLimit() - 1));
+  return new Set(rawEntries.filter(e => e.game === key && e.date >= from && e.date <= today()).map(e => slug(e.player))).size < 2;
+}
 const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
 function renderGamePop() {
   const from = addDays(today(), -(gpDays - 1)), league = Object.keys(roster()).length || 1;
@@ -680,7 +685,7 @@ function renderGamePop() {
   const ago = d => !d ? 'not played yet' : d === today() ? 'today' : d === addDays(today(), -1) ? 'yesterday' : `${Math.round((parseDay(today()) - parseDay(d)) / 864e5)} days ago`;
   const low = Math.min(2, league - 1);
   $('gamePop').innerHTML = rows.map(r => {
-    const tag = r.retired ? ['💤 retired · play it to bring it back', 'var(--mute)']
+    const tag = r.retired ? ['💤 retired · needs 2 players to come back', 'var(--mute)']
       : r.fresh ? ['✨ new', 'var(--grn)']
       : r.players <= low ? ['🫠 on life support', 'var(--acc)']
       : (r.plays === topPlays && topPlays > 0) ? ['🔥 most played', 'var(--gold)'] : null;
