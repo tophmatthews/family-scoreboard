@@ -229,6 +229,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight.</li>
         <li><b>Wins:</b> first place in a game with at least two players. Most points in a day wins the day; most points in a week wins the week.</li>
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
+        <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
@@ -445,8 +446,10 @@ const KNOWN = {
     return { puzzle: n ? n[1] : '', score: num(f[1]), display: String(num(f[1])), date };
   }},
   wordle: { name: 'Wordle', higher: false, parse(t) {
-    const m = t.match(/wordle\s+([\d,]+)\s+([1-6x])\s*\/\s*6/i);
+    const m = t.match(/wordle\s+([\d,]+)\s+([1-6x])\s*\/\s*6(\*?)/i);
     if (!m) return null;
+    // League rule: only hard mode counts (Wordle marks it with * after the score)
+    if (!m[3]) return { reject: "Only hard-mode Wordle counts. Look for the * after your score (like 4/6*). Turn on Hard Mode in Wordle's settings for tomorrow." };
     const x = /x/i.test(m[2]);
     return { puzzle: m[1], score: x ? 7 : +m[2], display: (x ? 'X' : m[2]) + '/6' };
   }},
@@ -750,13 +753,23 @@ document.querySelector('.tabs').addEventListener('click', e => {
   tab = b.dataset.tab; if (tab === 'all') allEntries = null; render();
 });
 
-function cleanRaw(raw) {
-  // Keep each game's own flavour (Eraly's boxes, MapTap's and Krillion's emoji), minus bare links and the plain "Game #N" header
-  return String(raw || '').split('\n').map(l => l.trim())
-    .filter(l => l && !/^(https?:\/\/|www\.)\S*$/i.test(l) && !/^[a-z0-9.-]+\.(game|gg|io|com|me)$/i.test(l)
-      && !/^[A-Za-z][\w ]{1,30}#\s*[\d,]+[^\w]*$/u.test(l))
-    .map(l => l.replace(/^www\.maptap\.gg\s*/i, ''))
-    .filter(Boolean).slice(0, 4).join('\n');
+// Tidy each game's share text for the By Game card: keep the flavour (squares, emoji, rarities), drop what's already shown on the right
+function cleanRaw(raw, game, display) {
+  const score = String(display ?? '').replace(/[^\d]/g, '');
+  let lines = String(raw || '').split('\n').map(l => l.trim())
+    .filter(l => l && !/^(https?:\/\/|www\.)\S*$/i.test(l) && !/^[a-z0-9.-]+\.(game|gg|io|com|me)$/i.test(l))
+    .map(l => l.replace(/^www\.maptap\.gg\s*/i, '')
+      .replace(/^[A-Za-z][\w ]{1,30}#\s*[\d,]+\s*[·|:\-–—]?\s*/u, '')          // "Eraly #66 ·", "Farflung #77 ·"
+      .replace(/^wordle\s+[\d,]+\s+[1-6x]\s*\/\s*6\*?\s*/i, ''));             // "Wordle 1,650 5/6*"
+  if (game === 'eraly') lines = lines.map(l => l.replace(/[▰▱]+/g, '').replace(/[\d,]+\s*\/\s*700\b/, '').replace(/^I\s+travell?ed\s+to\s+/i, 'Travelled to '));
+  if (game === 'farflung') lines = lines.map(l => l.replace(/[\d,]+\s*\/\s*[\d,]+\s*km/i, ''));
+  if (game === 'maptap') lines = lines.map(l => l.replace(/final\s+score\s*:?\s*[\d,]+/i, '').replace(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b,?\s*/i, ''));
+  lines = lines.map(l => l.replace(/^[\s·|:\-–—]+|[\s·|:\-–—]+$/g, '').replace(/\s{2,}/g, ' '))
+    .filter(Boolean)
+    .filter(l => !(score && /^[\d,]+$/.test(l) && l.replace(/,/g, '') === score))   // Krillion's bare score line
+    .filter(l => !/^\p{Extended_Pictographic}\uFE0F?$/u.test(l))                          // lone header emoji like Krillion's 🦐
+    .filter(l => !/^[^\p{L}\p{N}]*$/u.test(l) || /\p{Extended_Pictographic}|[🟥-🟫⬛⬜]/u.test(l));
+  return lines.slice(0, game === 'wordle' ? 6 : 4).join('\n');
 }
 
 function renderGames(st) {
@@ -775,7 +788,7 @@ function renderGames(st) {
       <ol>${g.rows.map(r => `<li class="${r.rank===1 && g.rows.length>1 ? 'first' : ''}">
         <span class="r">${r.rank}</span><span class="p">${esc(r.player)}</span><span class="s">${esc(r.display ?? r.score)}</span>
         <button class="x" type="button" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.player)}'s ${esc(g.name)} score">×</button>
-        ${cleanRaw(r.raw) ? `<div class="raw">${esc(cleanRaw(r.raw))}</div>` : ''}</li>`).join('')}</ol>
+        ${cleanRaw(r.raw, g.key, r.display) ? `<div class="raw">${esc(cleanRaw(r.raw, g.key, r.display))}</div>` : ''}</li>`).join('')}</ol>
       ${waiting.length ? `<div class="wait">Waiting on: ${waiting.map(esc).join(', ')}</div>` : ''}</article>`;
   }).join('') + sealedHtml;
 }
@@ -952,15 +965,20 @@ function setDirFor(name, fromText) {
   $('dirNote').hidden = false;
   $('dirNote').innerHTML = `<b>${h ? 'Higher' : 'Lower'}</b> score wins ${knownDir(name || '') === null ? '(guessed)' : ''} <button type="button" class="linkbtn" id="dirChange">change</button>`;
 }
+let rejectMsg = '';
 function detect() {
   const t = $('paste').value;
-  parsed = null;
+  parsed = null; rejectMsg = '';
   for (const [k, g] of Object.entries(KNOWN)) {
     const r = g.parse(t);
+    if (r?.reject) { rejectMsg = r.reject; break; }
     if (r) { parsed = { game: k, gameName: g.name, higher: g.higher, ...r }; break; }
   }
   const det = $('detect');
-  if (parsed) {
+  if (rejectMsg) {
+    det.hidden = false; det.className = 'detect warn'; det.textContent = rejectMsg;
+    $('manual').hidden = true; $('manualBtn').hidden = true;
+  } else if (parsed) {
     det.hidden = false; det.className = 'detect';
     det.innerHTML = `Got it: <b>${esc(parsed.gameName)}</b>${parsed.puzzle ? ' #' + esc(parsed.puzzle) : ''} · <b>${esc(parsed.display)}</b> <span>(${parsed.higher ? 'higher' : 'lower'} wins)</span>`;
     $('manual').hidden = true; $('manualBtn').hidden = true;
@@ -1111,6 +1129,7 @@ async function save(ev) {
   if (!db) return say("Not connected to the database yet.", 1);
   const who = $('who').value.trim().replace(/\s+/g, ' ');
   if (!who) { $('who').focus(); return say('Add who played first.', 1); }
+  if (rejectMsg) return say(rejectMsg, 1);
   let r = parsed;
   if (!r && isTk($('mGame').value)) {
     const hands = parseInt($('tHands').value, 10), pts = num($('tScore').value.trim());
