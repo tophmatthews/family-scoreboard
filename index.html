@@ -38,7 +38,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .day{display:flex;align-items:center;gap:6px}
 .day button{background:transparent;border:0;box-shadow:inset 0 0 0 3px var(--sup);color:var(--sup);font-family:var(--px);font-size:12px}
 .day button:disabled{opacity:.35;cursor:default}
-.me{display:flex;align-items:center;gap:8px;font-size:15px;flex-basis:100%;justify-content:flex-end}
+.me{display:flex;align-items:center;gap:8px;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-block:-14px}
+.top .wrap{padding-bottom:4px!important}
 .me b{font-weight:800}
 .me button{background:transparent;border:0;box-shadow:inset 0 0 0 3px var(--acc);color:var(--acc);font-family:var(--px);font-size:11px;min-height:36px}
 .me{font-family:var(--px);font-size:11px!important;color:var(--mute)}.me b{color:var(--gold)}
@@ -48,13 +50,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="brand">
     <h1><span>SORE LOSERS<br>LEAGUE</span><img class="ttlmoji" src="sour-lemon.svg" alt="" width="28" height="24"></h1>
   </div>
-  <nav class="day" aria-label="Choose day">
-    <button id="prev" aria-label="Previous day">‹</button>
-    <div id="dayLabel">Today</div>
-    <button id="next" aria-label="Next day">›</button>
-    <button id="todayBtn">Today</button>
-  </nav>
-  <div class="me" id="meBox" hidden>Playing as <b id="meName"></b> <button id="switchBtn" type="button">Switch</button></div>
 </div></header>
 
 <style>
@@ -159,6 +154,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <button type="button" id="ammoCopy">COPY</button>
       </span>
     </section>
+
+  <div class="ctrl" id="ctrlBar">
+    <nav class="day" aria-label="Choose day">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <div id="dayLabel">Today</div>
+      <button id="next" aria-label="Next day">›</button>
+      <button id="todayBtn">Today</button>
+    </nav>
+    <div class="me" id="meBox" hidden>Playing as <b id="meName"></b> <button id="switchBtn" type="button">Switch</button></div>
+  </div>
 
   <section id="race" class="race" aria-labelledby="raceTitle">
     <div class="racehead"><h2 id="raceTitle">WEEKLY GRAND PRIX</h2><p id="raceNote"></p></div>
@@ -278,9 +283,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .g .wait{padding:10px 16px;font-size:13px;color:var(--mute);border-top:1px dashed var(--line)}
 </style>
 <style>
-.board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ammo" "race" "add" "scores" "todo" "games" "extra"}
-@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"ammo ammo" "race race" "scores add" "games todo" "games extra";grid-template-rows:auto auto auto auto 1fr;align-items:start}}
-#race{grid-area:race}#ammoBox{grid-area:ammo}#add{grid-area:add}#scores{grid-area:scores}#todoBox{grid-area:todo}#gamesBox{grid-area:games}#extraBox{grid-area:extra}
+.board{display:grid;gap:28px;padding-block:24px 56px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ammo" "ctrl" "race" "add" "scores" "todo" "games" "extra"}
+@media(min-width:900px){.board{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"ammo ammo" "ctrl ctrl" "race race" "scores add" "games todo" "games extra";grid-template-rows:auto auto auto auto auto 1fr;align-items:start}}
+#race{grid-area:race}#ammoBox{grid-area:ammo}#ctrlBar{grid-area:ctrl}#add{grid-area:add}#scores{grid-area:scores}#todoBox{grid-area:todo}#gamesBox{grid-area:games}#extraBox{grid-area:extra}
 .race,.scores,.panel{background:var(--card);padding:18px 20px;display:grid;gap:12px;align-content:start}
 .racehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .racehead h2,.scores h2,.panel h2{margin:0}
