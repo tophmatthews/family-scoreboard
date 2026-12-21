@@ -236,6 +236,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
+        <li><b>Retired games:</b> a game nobody plays for 14 days drops off Still to play. Paste a score for it and it's back. The Games panel shows what's popular and what's on life support.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
     </details>
@@ -257,6 +258,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
   <section class="extra" id="extraBox">
     <div class="panel streaks"><h2>STREAKS</h2><ul id="streaks"></ul></div>
+    <div class="panel gamespop"><h2>GAMES</h2>
+      <div class="gtabs" role="group" aria-label="Time range"><button type="button" data-gd="7" aria-pressed="true">7 DAYS</button><button type="button" data-gd="30" aria-pressed="false">30 DAYS</button></div>
+      <ul id="gamePop"></ul>
+      <p class="how" style="margin:0">Players = different people who played it. A game nobody plays for 14 days is retired from Still to play, and comes back the moment someone plays it.</p>
+    </div>
     <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
   </section>
 </div>
@@ -307,6 +313,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .panel li:first-child{border-top:0;padding-top:0}
 .records li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .records li b{font-weight:400;color:var(--gold)}
+.gamespop{color:var(--org)}.gamespop h2{color:var(--org)!important}
+.gtabs{display:flex;gap:8px}.gtabs button{min-height:40px;padding:0 12px;font-size:11px;color:var(--org);background:transparent;box-shadow:inset 0 0 0 3px var(--org)}
+.gtabs button[aria-pressed=true]{background:var(--org);color:#0e2a3d}
+#gamePop li{display:grid;gap:4px;font-size:15px!important;color:var(--ink)}
+#gamePop .gp-top{display:flex;justify-content:space-between;gap:8px}#gamePop .gp-top span{color:var(--mute);font-size:13px}
+#gamePop .gp-bar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+#gamePop .gp-bar i{flex:1;height:8px;background:#0a2030;display:block}#gamePop .gp-bar i b{display:block;height:8px;background:var(--sup)}
+#gamePop .gp-tag{font-size:13px}#gamePop li.retired{opacity:.6}
 #status{color:var(--mute);margin:0}
 @media (prefers-reduced-motion:reduce){.car{transition:none}}
 </style>
@@ -483,7 +497,7 @@ const GAME_LINKS = [
   { key: 'krillion', name: 'Krillion', url: 'https://krillion.io', how: 'After the Daily Dive, tap Share to copy your result, then paste it here.' },
   { key: 'maptap', name: 'MapTap', url: 'https://www.maptap.gg', how: 'At the end, tap Share to copy the text (it starts with www.maptap.gg and the date), then paste it here.' },
   { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
-  { key: 'metazooa', name: 'Metazooa', url: 'https://metazooa.com', how: "Guess today's mystery animal. When you get it, tap Share to copy your result, then paste it here. Fewest guesses wins." },
+  { key: 'metazooa', added: '2026-12-21', name: 'Metazooa', url: 'https://metazooa.com', how: "Guess today's mystery animal. When you get it, tap Share to copy your result, then paste it here. Fewest guesses wins." },
   { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so screenshot the final scorecard and use Paste a screenshot, or tap Add a Trickster 500 game and enter hands played and your score. Losses don't count." },
 ];
 // ---- Trash talk ammo: brag lines built from the day's scores ----
@@ -641,13 +655,48 @@ $('ammoCopy').addEventListener('click', e => { if (ammoNow.length) copyText(ammo
 $('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; advanceAmmo(); startAmmo(); });
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', startAmmo); } catch {}
 
+// ---- Game popularity + auto-retire ----
+const RETIRE_DAYS = 14;
+let gpDays = 7;
+function lastPlayed(key) { let d = ''; for (const e of rawEntries) if (e.game === key && e.date > d) d = e.date; return d; }
+function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); return !!(g?.added && g.added > addDays(today(), -RETIRE_DAYS)); }
+function isRetired(key) { if (isNew(key)) return false; const d = lastPlayed(key); return !d || d <= addDays(today(), -RETIRE_DAYS); }
+const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
+function renderGamePop() {
+  const from = addDays(today(), -(gpDays - 1)), league = Object.keys(roster()).length || 1;
+  const keys = new Set([...GAME_LINKS.map(g => g.key), ...rawEntries.filter(e => e.date >= addDays(today(), -41)).map(e => e.game)]);
+  const rows = [...keys].map(k => {
+    const es = rawEntries.filter(e => e.game === k && e.date >= from && e.date <= today());
+    return { k, name: gameInfo(k, rawEntries.find(e => e.game === k)).name, players: new Set(es.map(e => slug(e.player))).size, plays: es.length, last: lastPlayed(k), retired: isRetired(k), fresh: isNew(k) };
+  }).sort((a, b) => a.retired - b.retired || b.players - a.players || b.plays - a.plays || a.name.localeCompare(b.name));
+  const topPlays = Math.max(0, ...rows.filter(r => !r.retired).map(r => r.plays));
+  const ago = d => !d ? 'not played yet' : d === today() ? 'today' : d === addDays(today(), -1) ? 'yesterday' : `${Math.round((parseDay(today()) - parseDay(d)) / 864e5)} days ago`;
+  const low = Math.min(2, league - 1);
+  $('gamePop').innerHTML = rows.map(r => {
+    const tag = r.retired ? ['💤 retired · play it to bring it back', 'var(--mute)']
+      : r.fresh ? ['✨ new', 'var(--grn)']
+      : r.players <= low ? ['🫠 on life support', 'var(--acc)']
+      : (r.plays === topPlays && topPlays > 0) ? ['🔥 most played', 'var(--gold)'] : null;
+    return `<li class="${r.retired ? 'retired' : ''}"><div class="gp-top"><b>${esc(r.name)}</b><span>${ago(r.last)}</span></div>
+      <div class="gp-bar"><i><b style="width:${Math.min(100, r.players / league * 100).toFixed(0)}%;${tag && tag[0].startsWith('🫠') ? 'background:var(--acc)' : ''}"></b></i>${r.players} of ${league} players · ${plural(r.plays, 'play')}</div>
+      ${tag ? `<div class="gp-tag" style="color:${tag[1]}">${tag[0]}</div>` : ''}</li>`;
+  }).join('');
+}
+document.querySelector('.gtabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-gd]'); if (!b) return;
+  gpDays = +b.dataset.gd;
+  document.querySelectorAll('.gtabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderGamePop();
+});
+
 function renderTodo() {
   const box = $('todoBox');
-  $('howto').innerHTML = GAME_LINKS.map(g => `<li><b>${esc(g.name)}</b>: ${esc(g.how)}</li>`).join('');
+  const links = activeLinks();
+  $('howto').innerHTML = links.map(g => `<li><b>${esc(g.name)}</b>: ${esc(g.how)}</li>`).join('');
   if (!me || view !== today()) { $('todoTitle').textContent = 'Games we play'; }
   else $('todoTitle').textContent = 'Still to play today';
   const mine = new Set(entries.filter(e => e.date === today() && slug(e.player) === slug(me || '')).map(e => e.game));
-  const left = (me && view === today()) ? GAME_LINKS.filter(g => !mine.has(g.key)) : GAME_LINKS;
+  const left = (me && view === today()) ? links.filter(g => !mine.has(g.key)) : links;
   $('todo').innerHTML = left.length
     ? left.map(g => `<li><a href="${g.url}" target="_blank" rel="noopener">${esc(g.name)} ↗</a><span>${esc(g.how)}</span></li>`).join('')
     : '<li><p class="done">All done for today. Nice work.</p></li>';
@@ -912,6 +961,7 @@ function render() {
   renderRace();
   renderExtras();
   renderTodo();
+  renderGamePop();
   const names = Object.values(roster());
   $('people').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
   const gnames = new Set([...Object.values(KNOWN).map(g => g.name), ...Object.values(games).map(g => g.name)]);
