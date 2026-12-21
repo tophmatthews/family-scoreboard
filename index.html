@@ -74,9 +74,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <section id="gate">
   <p id="gLoad">Connecting…</p>
   <form id="codeStep" class="card" hidden autocomplete="off">
-    <h2>Family members only</h2>
-    <p>Enter the family passcode. You only need to do this once on each phone or computer.</p>
-    <label>Family passcode <input id="gCode" autocapitalize="off" spellcheck="false"></label>
+    <h2>Friends and family only</h2>
+    <p>Enter the league passcode. You only need to do this once on each phone or computer.</p>
+    <label>League passcode <input id="gCode" autocapitalize="off" spellcheck="false"></label>
     <button class="primary" type="submit">Enter</button>
     <p id="gMsg1" class="gmsg" role="status"></p>
   </form>
@@ -223,7 +223,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <details class="howto rules">
       <summary>House rules</summary>
       <ul>
-        <li><b>Points:</b> in each game you get 1 point for every family member you beat.</li>
+        <li><b>Points:</b> in each game you get 1 point for every player you beat.</li>
         <li><b>Ties:</b> tied players split the point, so you each get ½ for each other.</li>
         <li><b>Best 3 count:</b> play as many games as you like, but only your three best game scores add up each day.</li>
         <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight.</li>
@@ -1247,7 +1247,7 @@ $('codeStep').addEventListener('submit', async e => {
   } catch (err) {
     // Already a member on this device? Then just go in.
     try { if ((await db.doc('members/' + uid).get()).exists) { $('gMsg1').textContent = ''; $('gCode').value = ''; return afterJoin(); } } catch {}
-    $('gMsg1').textContent = err?.code === 'permission-denied' ? "That passcode isn't right. Check with the family." : "Couldn't check the passcode. Try again.";
+    $('gMsg1').textContent = err?.code === 'permission-denied' ? "That passcode isn't right. Ask whoever invited you." : "Couldn't check the passcode. Try again.";
   }
 });
 $('peopleBtns').addEventListener('click', e => { const b = e.target.closest('button[data-name]'); if (b) chooseMe(b.dataset.name); });
