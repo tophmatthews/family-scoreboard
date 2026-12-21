@@ -450,6 +450,16 @@ const KNOWN = {
     }
     return { puzzle: n ? n[1] : '', score: num(f[1]), display: String(num(f[1])), date };
   }},
+  metazooa: { name: 'Metazooa', higher: false, parse(t) {
+    // "🦁 Animal #1239 🐻 / I figured it out in 6 guesses!" (fewest guesses wins; out of 20)
+    if (!/metazooa/i.test(t) && !/animal\s*#\s*[\d,]+[\s\S]{0,40}figured it out/i.test(t)) return null;
+    const n = t.match(/animal\s*#\s*([\d,]+)/i);
+    if (!n) return null;
+    const g = t.match(/in\s+(\d+)\s+guess/i);
+    if (g) return { puzzle: n[1], score: +g[1], display: plural(+g[1], 'guess').replace('guesss', 'guesses') };
+    if (/didn.?t|did not|gave up|out of guesses|failed/i.test(t)) return { puzzle: n[1], score: 21, display: 'missed' };
+    return null;
+  }},
   wordle: { name: 'Wordle', higher: false, parse(t) {
     const m = t.match(/wordle\s+([\d,]+)\s+([1-6x])\s*\/\s*6(\*?)/i);
     if (!m) return null;
@@ -473,6 +483,7 @@ const GAME_LINKS = [
   { key: 'krillion', name: 'Krillion', url: 'https://krillion.io', how: 'After the Daily Dive, tap Share to copy your result, then paste it here.' },
   { key: 'maptap', name: 'MapTap', url: 'https://www.maptap.gg', how: 'At the end, tap Share to copy the text (it starts with www.maptap.gg and the date), then paste it here.' },
   { key: 'eraly', name: 'Eraly', url: 'https://eraly.io', how: 'At the end, tap Copy result, then paste it here.' },
+  { key: 'metazooa', name: 'Metazooa', url: 'https://metazooa.com', how: "Guess today's mystery animal. When you get it, tap Share to copy your result, then paste it here. Fewest guesses wins." },
   { key: 'trickster-500', name: 'Trickster 500', url: 'https://500.trickstercards.com', how: "Play the Daily Challenge. It shares a picture, so screenshot the final scorecard and use Paste a screenshot, or tap Add a Trickster 500 game and enter hands played and your score. Losses don't count." },
 ];
 // ---- Trash talk ammo: brag lines built from the day's scores ----
@@ -501,6 +512,7 @@ const GAME_JABS = {
   krillion: ['Stick to the plankton, {l}.', '{l} is still in the shallow end.', 'Even the krill are laughing.', 'The whales are not impressed, {l}.', 'Bottom-feeder behavior, {l}.', 'Swim harder, {l}.'],
   eraly: ['History is not {l}\'s subject.', '{l} needs a time machine. Or a textbook.', 'Who let {l} near a history test?', '{l} thinks the Middle Ages were last Tuesday.', 'Wrong century, {l}.', '{l} is history. Literally.'],
   'trickster-500': ['The bots carried harder than {l}.', 'Shuffle up and try again, {l}.', '{l} should stick to Go Fish.', 'Even the bots felt bad for {l}.', 'Count your trumps, {l}.', '{l} bid with their heart, not their head.'],
+  metazooa: ['{l} thinks a whale is a fish.', 'Back to the petting zoo, {l}.', '{l} got lost in the tree of life.', 'Even the snail knew that one, {l}.', '{l} needs a field guide.', 'Nature documentaries exist, {l}.'],
   wordle: ['Vowels are free, {l}.', '{l} needs a dictionary.', 'Five letters, {l}. Just five.', 'The letters were right there, {l}.', 'Try a starting word with vowels, {l}.', 'Spelling is hard, huh {l}?'],
 };
 const ANY_JAB = ['Better luck tomorrow, {l}. You\'ll need it.', '{l} will get them next time. Probably.', 'Chin up, {l}. Not that high.'];
@@ -647,6 +659,7 @@ const EPOCHS = {
   farflung: { puzzle: 77,  date: '2026-12-20' },
   krillion: { puzzle: 158, date: '2026-12-20' },
   eraly:    { puzzle: 66,  date: '2026-12-20' },
+  metazooa: { puzzle: 1239, date: '2026-12-21' },
 };
 let whenTouched = false;
 let db = null, canWrite = true, uid = null, people = {}, me = null;
@@ -767,6 +780,7 @@ function cleanRaw(raw, game, display) {
       .replace(/^[A-Za-z][\w ]{1,30}#\s*[\d,]+\s*[·|:\-–—]?\s*/u, '')          // "Eraly #66 ·", "Farflung #77 ·"
       .replace(/^wordle\s+[\d,]+\s+[1-6x]\s*\/\s*6\*?\s*/i, ''));             // "Wordle 1,650 5/6*"
   if (game === 'eraly') lines = lines.map(l => l.replace(/[▰▱]+/g, '').replace(/[\d,]+\s*\/\s*700\b/, '').replace(/^I\s+travell?ed\s+to\s+/i, 'Travelled to '));
+  if (game === 'metazooa') lines = lines.filter(l => !/animal\s*#|figured it out|avg\.?\s*guesses|^#metazooa/i.test(l));
   if (game === 'farflung') lines = lines.map(l => l.replace(/[\d,]+\s*\/\s*[\d,]+\s*km/i, ''));
   if (game === 'maptap') lines = lines.map(l => l.replace(/final\s+score\s*:?\s*[\d,]+/i, '').replace(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b,?\s*/i, ''));
   lines = lines.map(l => l.replace(/^[\s·|:\-–—]+|[\s·|:\-–—]+$/g, '').replace(/\s{2,}/g, ' '))
