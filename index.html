@@ -659,7 +659,8 @@ try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', 
 const RETIRE_DAYS = 14;
 let gpDays = 7;
 function lastPlayed(key) { let d = ''; for (const e of rawEntries) if (e.game === key && e.date > d) d = e.date; return d; }
-function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); return !!(g?.added && g.added > addDays(today(), -RETIRE_DAYS)); }
+const FRESH_START = '2026-12-21';   // every game gets a fresh 14-day trial from here
+function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); const added = g?.added && g.added > FRESH_START ? g.added : FRESH_START; return added > addDays(today(), -RETIRE_DAYS); }
 function isRetired(key) { if (isNew(key)) return false; const d = lastPlayed(key); return !d || d <= addDays(today(), -RETIRE_DAYS); }
 const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
 function renderGamePop() {
