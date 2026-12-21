@@ -236,7 +236,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
-        <li><b>Retired games:</b> a game nobody plays for 14 days drops off Still to play. Paste a score for it and it's back. The Games panel shows what's popular and what's on life support.</li>
+        <li><b>Retired games:</b> a game nobody plays for 14 days drops off Still to play. Kickoff round: the first clock is 7 days, so any game nobody plays by Dec 28 drops off. Paste a score for it and it's back. The Games panel shows what's popular and what's on life support.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
     </details>
@@ -261,7 +261,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="panel gamespop"><h2>GAMES</h2>
       <div class="gtabs" role="group" aria-label="Time range"><button type="button" data-gd="7" aria-pressed="true">7 DAYS</button><button type="button" data-gd="30" aria-pressed="false">30 DAYS</button></div>
       <ul id="gamePop"></ul>
-      <p class="how" style="margin:0">Players = different people who played it. A game nobody plays for 14 days is retired from Still to play, and comes back the moment someone plays it.</p>
+      <p class="how" style="margin:0">Players = different people who played it. A game nobody plays for 14 days (7 days for the first round) is retired from Still to play, and comes back the moment someone plays it.</p>
     </div>
     <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
   </section>
@@ -660,8 +660,14 @@ const RETIRE_DAYS = 14;
 let gpDays = 7;
 function lastPlayed(key) { let d = ''; for (const e of rawEntries) if (e.game === key && e.date > d) d = e.date; return d; }
 const FRESH_START = '2026-12-21';   // every game gets a fresh 14-day trial from here
-function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); const added = g?.added && g.added > FRESH_START ? g.added : FRESH_START; return added > addDays(today(), -RETIRE_DAYS); }
-function isRetired(key) { if (isNew(key)) return false; const d = lastPlayed(key); return !d || d <= addDays(today(), -RETIRE_DAYS); }
+const KICKOFF_DAYS = 7;              // first retirement clock for the original games is 7 days, then the usual 14
+function isNew(key) {
+  const g = GAME_LINKS.find(x => x.key === key);
+  if (g?.added && g.added > FRESH_START) return g.added > addDays(today(), -RETIRE_DAYS);
+  return FRESH_START > addDays(today(), -KICKOFF_DAYS);
+}
+const idleLimit = () => today() < addDays(FRESH_START, RETIRE_DAYS) ? KICKOFF_DAYS : RETIRE_DAYS;
+function isRetired(key) { if (isNew(key)) return false; const d = lastPlayed(key); return !d || d <= addDays(today(), -idleLimit()); }
 const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
 function renderGamePop() {
   const from = addDays(today(), -(gpDays - 1)), league = Object.keys(roster()).length || 1;
