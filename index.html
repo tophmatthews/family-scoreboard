@@ -231,7 +231,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Points:</b> in each game you get 1 point for every player you beat.</li>
         <li><b>Ties:</b> tied players split the point, so you each get ½ for each other.</li>
         <li><b>Best 3 count:</b> play as many games as you like, but only your three best game scores add up each day.</li>
-        <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight. The Weekly Grand Prix and the This Week and All Time totals always count everyone's scores, so they're always up to date.</li>
+        <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight. The Weekly Grand Prix, trash talk, and the This Week and All Time totals always count everyone's scores, so they're always up to date.</li>
         <li><b>Wins:</b> first place in a game with at least two players. Most points in a day wins the day; most points in a week wins the week.</li>
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
@@ -620,7 +620,25 @@ function ammoLines(st, round = 0) {
     for (const l of streakInfo()) lines.push(fill(pk(STREAK[l.kind], 'st' + l.kind + l.who), { p: l.who, n: l.n }));
   }
   // shuffle into a stable order so the spiciest lines don't always come last
-  return lines.map(t => [hashStr(view + round + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 6);
+  const out = lines.map(t => [hashStr(view + round + t), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 5);
+  // always slip in one Grand Prix jab
+  const race = raceLine(pk);
+  if (race) out.splice(hashStr(view + 'race') % (out.length + 1), 0, race);
+  return out.slice(0, 6);
+}
+const RACE_LEAD = ["{p} leads the Grand Prix with {pts}. The other snails are eating dust.", "{p}'s snail is lapping the field. {pts} this week.", "Grand Prix update: {p} out front with {pts}. Catch them if you can.", "{p} is running away with the week. {pts} and counting."];
+const RACE_LAST = ["{p}'s snail is still at the starting line. {pts} this week.", "{p} is last in the Grand Prix with {pts}. Even snails have standards.", "{p} with {pts} this week. Is that snail even moving?", "{p}'s snail has filed for retirement. {pts} this week."];
+const RACE_CLOSE = ["Photo finish brewing: {a} and {b} are {gap} apart in the Grand Prix.", "{a} and {b} are neck and neck in the Grand Prix. {gap} in it.", "{b} is breathing down {a}'s neck. Just {gap} behind."];
+function raceLine(pk) {
+  const start = weekStartOf(view), end = addDays(start, 6);
+  const r = totals(rawEntries, start, end > today() ? today() : end).filter(p => p.pts > 0).sort((a, b) => b.pts - a.pts);
+  if (r.length < 2) return '';
+  const opts = [];
+  const gap = r[0].pts - r[1].pts;
+  if (gap > 0 && gap <= 2) opts.push(fill(pk(RACE_CLOSE, 'rclose'), { a: r[0].name, b: r[1].name, gap: ptsLabel(gap, 'point') }));
+  if (gap > 0) opts.push(fill(pk(RACE_LEAD, 'rlead'), { p: r[0].name, pts: ptsLabel(r[0].pts, 'point') }));
+  if (r.length >= 3 && r[r.length - 1].pts < r[r.length - 2].pts) opts.push(fill(pk(RACE_LAST, 'rlast'), { p: r[r.length - 1].name, pts: ptsLabel(r[r.length - 1].pts, 'point') }));
+  return opts.length ? opts[hashStr(view + 'rpick') % opts.length] : '';
 }
 let ammoNow = [], ammoIdx = 0, ammoTimer = null, ammoKey = '', ammoSt = null, ammoRound = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -968,7 +986,7 @@ function render() {
   $('next').disabled = view >= today();
   const st = dayStats(view);
   renderStandings(st);
-  renderAmmo(st);
+  renderAmmo(statsFrom(rawEntries, view));   // trash talk sees everyone's scores (not blind)
   renderGames(st);
   renderRace();
   renderExtras();
