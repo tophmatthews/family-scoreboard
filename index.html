@@ -636,7 +636,7 @@ function raceLine(pk) {
   const opts = [];
   const gap = r[0].pts - r[1].pts;
   if (gap > 0 && gap <= 2) opts.push(fill(pk(RACE_CLOSE, 'rclose'), { a: r[0].name, b: r[1].name, gap: ptsLabel(gap, 'point') }));
-  if (gap > 0) opts.push(fill(pk(RACE_LEAD, 'rlead'), { p: r[0].name, pts: ptsLabel(r[0].pts, 'point') }));
+  if (gap > 2) opts.push(fill(pk(RACE_LEAD, 'rlead'), { p: r[0].name, pts: ptsLabel(r[0].pts, 'point') }));
   if (r.length >= 3 && r[r.length - 1].pts < r[r.length - 2].pts) opts.push(fill(pk(RACE_LAST, 'rlast'), { p: r[r.length - 1].name, pts: ptsLabel(r[r.length - 1].pts, 'point') }));
   return opts.length ? opts[hashStr(view + 'rpick') % opts.length] : '';
 }
