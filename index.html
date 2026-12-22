@@ -231,7 +231,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Points:</b> in each game you get 1 point for every player you beat.</li>
         <li><b>Ties:</b> tied players split the point, so you each get ½ for each other.</li>
         <li><b>Best 3 count:</b> play as many games as you like, but only your three best game scores add up each day.</li>
-        <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight.</li>
+        <li><b>Blind reveal:</b> today's scores for a game stay hidden until you add your own. Everything unlocks at midnight. The Weekly Grand Prix and the This Week and All Time totals always count everyone's scores, so they're always up to date.</li>
         <li><b>Wins:</b> first place in a game with at least two players. Most points in a day wins the day; most points in a week wins the week.</li>
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
@@ -799,7 +799,7 @@ function renderStandings(st) {
     list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
   } else if (tab === 'week') {
     const start = weekStartOf(view);
-    list = totals(entries, start, addDays(start, 6));
+    list = totals(rawEntries, start, addDays(start, 6));
     note = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · points, then day wins`;
     metaOf = p => `${plural(p.dayWins, 'day win')} · ${plural(p.played, 'game')}`;
     list.sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
@@ -816,7 +816,7 @@ function renderStandings(st) {
       }
       return;
     }
-    list = totals(blind(allEntries).shown, '0000-00-00', '9999-99-99');
+    list = totals(allEntries, '0000-00-00', '9999-99-99');
     note = 'Since the league began · points, then week wins';
     metaOf = p => `${plural(p.weekWins, 'week win')} · ${plural(p.dayWins, 'day win')}`;
     list.sort((a, b) => b.pts - a.pts || b.weekWins - a.weekWins || a.name.localeCompare(b.name));
@@ -904,7 +904,7 @@ function totals(list, from, to) {
 }
 function renderRace() {
   const start = weekStartOf(view), end = addDays(start, 6);
-  const list = totals(entries, start, end > today() ? today() : end).sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
+  const list = totals(rawEntries, start, end > today() ? today() : end).sort((a, b) => b.pts - a.pts || b.dayWins - a.dayWins || a.name.localeCompare(b.name));
   const lap = Math.min(7, Math.round((parseDay(view < today() ? end : today()) - parseDay(start)) / 864e5) + 1);
   $('raceNote').textContent = `Week of ${parseDay(start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · day ${lap} of 7`;
   if (!list.length) { $('lanes').innerHTML = '<div class="empty">No points yet this week. The snails are napping.</div>'; return; }
