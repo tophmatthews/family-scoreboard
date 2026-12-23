@@ -24,4 +24,4 @@ Hosted on GitHub Pages; scores are stored in Firebase Firestore.
 
 ## Recognised games
 
-Farflung, Krillion, MapTap, Eraly, Metazooa and Wordle are read automatically, and their puzzle numbers set the day played. Trickster 500 is entered by hand (hands played + final score; fewest hands wins, ties go to the higher score). Any other game is entered once by name with "higher or lower wins", and remembered after that.
+Farflung, Krillion, MapTap, Eraly, Metazooa, Boreen and Wordle are read automatically, and their puzzle numbers set the day played. Trickster 500 is entered by hand (hands played + final score; fewest hands wins, ties go to the higher score). Any other game is entered once by name with "higher or lower wins", and remembered after that.
