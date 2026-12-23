@@ -867,7 +867,7 @@ document.querySelector('.tabs').addEventListener('click', e => {
 function cleanRaw(raw, game, display) {
   const score = String(display ?? '').replace(/[^\d]/g, '');
   let lines = String(raw || '').split('\n').map(l => l.trim())
-    .filter(l => l && !/^(https?:\/\/|www\.)\S*$/i.test(l) && !/^(https?:\/\/)?[a-z0-9.-]+\.(game|gg|io|com|me|ie)\/?$/i.test(l))
+    .filter(l => l && !/^(https?:\/\/|www\.)\S*$/i.test(l) && !/^(https?:\/\/)?[a-z0-9.-]+\.(game|gg|io|com|me|ie)(\/\S*)?$/i.test(l))
     .map(l => l.replace(/^www\.maptap\.gg\s*/i, '')
       .replace(/^[A-Za-z][\w ]{1,30}#\s*[\d,]+\s*[·|:\-–—]?\s*/u, '')          // "Eraly #66 ·", "Farflung #77 ·"
       .replace(/^wordle\s+[\d,]+\s+[1-6x]\s*\/\s*6\*?\s*/i, ''));             // "Wordle 1,650 5/6*"
