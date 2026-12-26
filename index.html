@@ -1291,7 +1291,29 @@ function lockForm() {
 }
 
 // ---- Events ----
-$('paste').addEventListener('input', detect);
+// Pasting a result we recognise adds it right away. Typing, and anything we're unsure about, still needs the button.
+let pasteLen = 0;
+$('paste').addEventListener('input', e => {
+  const v = e.target.value, pasted = /^insertFrom(Paste|Drop)/.test(e.inputType || '') || v.length - pasteLen > 10;
+  pasteLen = v.length; say('');
+  detect();
+  if (pasted && parsed) autoAdd();
+});
+async function autoAdd() {
+  const who = $('who').value.trim().replace(/\s+/g, ' ');
+  if (!db || !who || $('save').disabled) return;
+  const r = parsed, id = `${$('when').value || today()}__${r.game}__${slug(who)}`, old = rawEntries.find(e => e.id === id);
+  if (old && old.score === r.score) { $('paste').value = ''; pasteLen = 0; detect(); return say(`${who}'s ${r.gameName} score is already in.`); }
+  if (old) return say(`${who} already has a ${r.gameName} score for that day (${old.display}). Tap Add score to replace it.`, 1);
+  await save({ preventDefault() {} });
+  pasteLen = $('paste').value.length;
+  if ($('msg').className === 'err' || $('paste').value) return;   // didn't save: the text and the button are still there
+  say(`Added ${who}'s ${r.gameName}: ${r.display}. `);
+  const u = document.createElement('button');
+  u.type = 'button'; u.className = 'linkbtn'; u.textContent = 'Undo';
+  u.onclick = async () => { u.disabled = true; try { await db.doc('scores/' + id).delete(); say('Removed.'); } catch { say("Couldn't remove it. Use the × next to the score.", 1); } };
+  $('msg').append(u);
+}
 $('mGame').addEventListener('input', e => { setDirFor(e.target.value, dirFromText($('paste').value)); updateTk(); updateWhen(); });
 $('tkBtn').addEventListener('click', () => { $('manual').hidden = false; $('manualBtn').hidden = true; $('mGame').value = 'Trickster 500'; updateTk(); $('tHands').focus(); });
 $('mNum').addEventListener('input', updateWhen);
