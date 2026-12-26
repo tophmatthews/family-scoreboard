@@ -26,6 +26,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top h1{display:flex;align-items:center;gap:.45em}
 .ttlmoji{height:2.4em;width:auto;flex:none;image-rendering:pixelated;align-self:flex-start;margin-top:-.25em}
+#pop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;pointer-events:none}
+#pop>div{display:grid;justify-items:center;gap:12px;max-width:340px;padding:22px 24px;text-align:center;background:var(--gold);color:#0e2a3d;box-shadow:0 0 0 4px #0e2a3d,0 0 0 8px var(--acc);animation:pop 1.9s steps(12) both}
+#pop img{image-rendering:pixelated}#pop b{font:400 17px/1.4 var(--px)}#pop span{font-weight:600}
+@keyframes pop{0%{transform:scale(.6);opacity:0}9%{transform:scale(1.08);opacity:1}15%,86%{transform:none;opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -86,6 +90,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   </div>
 </section>
 
+<div id="pop" aria-hidden="true" hidden><div><img src="sour-lemon.svg" alt="" width="84" height="72"><b id="popT"></b><span id="popS"></span></div></div>
 <main id="app" hidden>
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;padding-block:28px}
@@ -1235,6 +1240,14 @@ $('shotPaste').addEventListener('click', async () => {
 });
 $('shotFile').addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readShot(f); });
 
+// Quick arcade pop-up; taps pass through it and it leaves by itself
+let popTimer = 0;
+function popup(title, sub) {
+  const p = $('pop'); clearTimeout(popTimer);
+  $('popT').textContent = title; $('popS').textContent = sub;
+  p.hidden = true; void p.offsetWidth; p.hidden = false;
+  popTimer = setTimeout(() => { p.hidden = true; }, 1900);
+}
 function say(text, err) { $('msg').textContent = text; $('msg').className = err ? 'err' : ''; }
 
 async function save(ev) {
@@ -1277,6 +1290,7 @@ async function save(ev) {
     $('manual').hidden = true; $('dirNote').hidden = true; $('dirBox').hidden = true;
     whenTouched = false; $('whenBox').hidden = true; $('whenNote').hidden = false; detect();
     say(`Saved ${who}'s ${r.gameName} score.`);
+    popup('SCORE ACCEPTED', `${who} · ${r.gameName} · ${r.display}`);
     if (date !== view) goTo(date);
   } catch (e) {
     if (e?.code === 'permission-denied') say("The database refused that score. Check the name is under 30 characters.", 1);
@@ -1303,7 +1317,7 @@ async function autoAdd() {
   const who = $('who').value.trim().replace(/\s+/g, ' ');
   if (!db || !who || $('save').disabled) return;
   const r = parsed, id = `${$('when').value || today()}__${r.game}__${slug(who)}`, old = rawEntries.find(e => e.id === id);
-  if (old && old.score === r.score) { $('paste').value = ''; pasteLen = 0; detect(); return say(`${who}'s ${r.gameName} score is already in.`); }
+  if (old && old.score === r.score) { $('paste').value = ''; pasteLen = 0; detect(); popup('ALREADY IN', `${who} · ${r.gameName} · ${old.display}`); return say(`${who}'s ${r.gameName} score is already in.`); }
   if (old) return say(`${who} already has a ${r.gameName} score for that day (${old.display}). Tap Add score to replace it.`, 1);
   await save({ preventDefault() {} });
   pasteLen = $('paste').value.length;
