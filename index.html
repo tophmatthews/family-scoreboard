@@ -242,7 +242,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
         <li><b>Thumbs:</b> one vote per person per game. Tap again to take it back. Votes don't change points or retire a game.</li>
-        <li><b>Retired games:</b> a game that fewer than 2 people play in 14 days drops off Still to play. Kickoff round: the first clock is 7 days, so any game that fewer than 2 people play by Dec 28 drops off. Once 2 people play it again within the window, it's back. The Games panel shows what's popular and what's on life support.</li>
+        <li><b>Heat and retired games:</b> heat is the share of active players playing a game, with recent days counting more (half as much every 7 days). Below 15%, a game drops off Still to play until enough people play it again. New games are safe for 14 days. The Games panel shows every game's heat and whether it's heating up or cooling off.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
     </details>
@@ -267,7 +267,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="panel gamespop"><h2>GAMES</h2>
       <div class="gtabs" role="group" aria-label="Time range"><button type="button" data-gd="7" aria-pressed="true">7 DAYS</button><button type="button" data-gd="30" aria-pressed="false">30 DAYS</button></div>
       <ul id="gamePop"></ul>
-      <p class="how" style="margin:0">Players = different people who played it. A game fewer than 2 people play in 14 days (7 days for the first round) is retired from Still to play. It comes back once 2 people play it.</p>
+      <p class="how" style="margin:0">Heat = how much of the league is playing a game lately. Last week counts half as much as today, the week before a quarter. Below 15% a game is retired from Still to play until it warms back up. New games are safe for 14 days.</p>
     </div>
     <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
   </section>
@@ -326,6 +326,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #gamePop .gp-top{display:flex;justify-content:space-between;gap:8px}#gamePop .gp-top span{color:var(--mute);font-size:13px}
 #gamePop .gp-bar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 #gamePop .gp-bar i{flex:1;height:8px;background:#0a2030;display:block}#gamePop .gp-bar i b{display:block;height:8px;background:var(--sup)}
+#gamePop .gp-heat{color:var(--ink);min-width:70px;text-align:right}#gamePop .gp-sub{font-size:13px;color:var(--mute)}
 #gamePop .gp-tag{font-size:13px}#gamePop li.retired{opacity:.6}
 .gp-foot,.rate{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .votes{display:flex;gap:8px}
@@ -706,23 +707,46 @@ $('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; adv
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', startAmmo); } catch {}
 
 // ---- Game popularity + auto-retire ----
-const RETIRE_DAYS = 14;
+const TRIAL_DAYS = 14;      // a newly added game can't be retired this soon
+const RETIRE_HEAT = 15;     // retired below this heat. One person playing daily in a league of 8 tops out around 13
 let gpDays = 7;
 function lastPlayed(key) { let d = ''; for (const e of rawEntries) if (e.game === key && e.date > d) d = e.date; return d; }
-const FRESH_START = '2026-12-21';   // every game gets a fresh 14-day trial from here
-const KICKOFF_DAYS = 7;              // first retirement clock for the original games is 7 days, then the usual 14
-function isNew(key) {
-  const g = GAME_LINKS.find(x => x.key === key);
-  if (g?.added && g.added > FRESH_START) return g.added > addDays(today(), -RETIRE_DAYS);
-  return FRESH_START > addDays(today(), -KICKOFF_DAYS);
+function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); return !!g?.added && g.added > addDays(today(), -TRIAL_DAYS); }
+// Heat: of everyone who played something each day, how many played this game? Recent days count more (half as much every `half` days).
+// Adding up people, not days, keeps quiet days and early mornings from swinging it.
+let heatFor = null, heatDay = '', heatData = null;
+function heatTable() {
+  if (heatFor === rawEntries && heatDay === today()) return heatData;
+  const t = today(), days = {}, first = {}; let start = '';
+  for (const e of rawEntries) {
+    if (e.date > t) continue;
+    const d = (days[e.date] ||= { all: new Set(), by: {} }), who = slug(e.player);
+    d.all.add(who); (d.by[e.game] ||= new Set()).add(who);
+    if (!first[e.game] || e.date < first[e.game]) first[e.game] = e.date;
+    if (!start || e.date < start) start = e.date;
+  }
+  heatFor = rawEntries; heatDay = t; return heatData = { days, first, start };
 }
-const idleLimit = () => today() < addDays(FRESH_START, RETIRE_DAYS) ? KICKOFF_DAYS : RETIRE_DAYS;
-// Retired when fewer than 2 different people played it in the window (one person alone isn't a competition)
-function isRetired(key) {
-  if (isNew(key)) return false;
-  const from = addDays(today(), -(idleLimit() - 1));
-  return new Set(rawEntries.filter(e => e.game === key && e.date >= from && e.date <= today()).map(e => slug(e.player))).size < 2;
+function heat(key, half = 7) {
+  const { days, first, start } = heatTable(), added = GAME_LINKS.find(g => g.key === key)?.added || '';
+  if (!start) return null;                       // scores haven't loaded yet
+  let from = added || start; if (first[key] && first[key] < from) from = first[key];
+  let got = 0, could = 0;
+  for (const [d, x] of Object.entries(days)) {
+    if (d < from) continue;
+    const w = Math.pow(.5, Math.round((parseDay(today()) - parseDay(d)) / 864e5) / half);
+    got += w * (x.by[key]?.size || 0); could += w * x.all.size;
+  }
+  return could ? got / could * 100 : 0;
 }
+// Heating up or cooling off: the last few days against the last few weeks
+function trend(key) {
+  const { days, first } = heatTable(), f = first[key];
+  if (!f || Object.keys(days).filter(d => d >= f).length < 7) return '';
+  const now = heat(key, 3), was = heat(key, 14);
+  return Math.abs(now - was) < 4 ? '' : now > was * 1.12 ? 'up' : now < was * .88 ? 'down' : '';
+}
+function isRetired(key) { if (isNew(key)) return false; const h = heat(key); return h !== null && h < RETIRE_HEAT; }
 const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
 // ---- Thumbs up / down: one vote per player per game, changeable any time ----
 let votes = [], votesOn = false;      // stays off (buttons hidden) until the database rules allow it
@@ -744,18 +768,18 @@ function renderGamePop() {
   const keys = new Set([...GAME_LINKS.map(g => g.key), ...rawEntries.filter(e => e.date >= addDays(today(), -41)).map(e => e.game)]);
   const rows = [...keys].map(k => {
     const es = rawEntries.filter(e => e.game === k && e.date >= from && e.date <= today());
-    return { k, name: gameInfo(k, rawEntries.find(e => e.game === k)).name, players: new Set(es.map(e => slug(e.player))).size, plays: es.length, last: lastPlayed(k), retired: isRetired(k), fresh: isNew(k) };
-  }).sort((a, b) => a.retired - b.retired || b.players - a.players || b.plays - a.plays || a.name.localeCompare(b.name));
-  const topPlays = Math.max(0, ...rows.filter(r => !r.retired).map(r => r.plays));
+    return { k, name: gameInfo(k, rawEntries.find(e => e.game === k)).name, players: new Set(es.map(e => slug(e.player))).size, plays: es.length, last: lastPlayed(k), retired: isRetired(k), fresh: isNew(k), heat: heat(k) || 0, trend: trend(k) };
+  }).sort((a, b) => a.retired - b.retired || b.heat - a.heat || b.plays - a.plays || a.name.localeCompare(b.name));
+  const top = Math.max(0, ...rows.filter(r => !r.retired).map(r => r.heat));
   const ago = d => !d ? 'not played yet' : d === today() ? 'today' : d === addDays(today(), -1) ? 'yesterday' : `${Math.round((parseDay(today()) - parseDay(d)) / 864e5)} days ago`;
-  const low = Math.min(2, league - 1);
   $('gamePop').innerHTML = rows.map(r => {
-    const tag = r.retired ? ['💤 retired · needs 2 players to come back', 'var(--mute)']
+    const tag = r.retired ? [`💤 retired · back at ${RETIRE_HEAT}% heat`, 'var(--mute)']
       : r.fresh ? ['✨ new', 'var(--grn)']
-      : r.players <= low ? ['🫠 on life support', 'var(--acc)']
-      : (r.plays === topPlays && topPlays > 0) ? ['🔥 most played', 'var(--gold)'] : null;
+      : r.heat < 25 ? ['🫠 on life support', 'var(--acc)']
+      : (r.heat === top && top > 0) ? ['🔥 hottest', 'var(--gold)'] : null;
     return `<li class="${r.retired ? 'retired' : ''}"><div class="gp-top"><b>${esc(r.name)}</b><span>${ago(r.last)}</span></div>
-      <div class="gp-bar"><i><b style="width:${Math.min(100, r.players / league * 100).toFixed(0)}%;${tag && tag[0].startsWith('🫠') ? 'background:var(--acc)' : ''}"></b></i>${r.players} of ${league} players · ${plural(r.plays, 'play')}</div>
+      <div class="gp-bar"><i><b style="width:${r.heat.toFixed(0)}%;background:var(--${r.retired ? 'mute' : r.heat < 25 ? 'acc' : r.heat < 50 ? 'gold' : 'sup'})"></b></i><b class="gp-heat">${r.heat.toFixed(0)}% heat</b></div>
+      <div class="gp-sub">${r.retired ? '' : r.trend === 'up' ? '📈 heating up · ' : r.trend === 'down' ? '📉 cooling off · ' : ''}${r.players} of ${league} players · ${plural(r.plays, 'play')}</div>
       <div class="gp-foot">${tag ? `<div class="gp-tag" style="color:${tag[1]}">${tag[0]}</div>` : '<span></span>'}${voteHtml(r.k, r.name)}</div></li>`;
   }).join('');
 }
