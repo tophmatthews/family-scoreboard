@@ -50,6 +50,17 @@ service cloud.firestore {
         && request.resource.data.at is number;
     }
 
+    // Thumbs up (1) or down (-1), one document per player per game
+    match /votes/{id} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['game','player','vote','at'])
+        && request.resource.data.game is string && request.resource.data.game.size() > 0 && request.resource.data.game.size() <= 60
+        && request.resource.data.player is string && request.resource.data.player.size() > 0 && request.resource.data.player.size() <= 30
+        && request.resource.data.vote in [1, -1]
+        && request.resource.data.at is number;
+    }
+
     // Games the page learned (name + whether higher wins)
     match /games/{id} {
       allow read: if isMember();

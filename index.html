@@ -241,6 +241,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Weekly Grand Prix:</b> runs Monday to Sunday, then resets.</li>
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
+        <li><b>Thumbs:</b> one vote per person per game. Tap again to take it back. Votes don't change points or retire a game.</li>
         <li><b>Retired games:</b> a game that fewer than 2 people play in 14 days drops off Still to play. Kickoff round: the first clock is 7 days, so any game that fewer than 2 people play by Dec 28 drops off. Once 2 people play it again within the window, it's back. The Games panel shows what's popular and what's on life support.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
@@ -326,6 +327,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #gamePop .gp-bar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 #gamePop .gp-bar i{flex:1;height:8px;background:#0a2030;display:block}#gamePop .gp-bar i b{display:block;height:8px;background:var(--sup)}
 #gamePop .gp-tag{font-size:13px}#gamePop li.retired{opacity:.6}
+.gp-foot,.rate{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.votes{display:flex;gap:8px}
+.vote{min-height:44px;min-width:62px;padding:0 10px;font:600 15px/1 "JetBrains Mono",monospace!important;color:var(--ink);background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.vote[aria-pressed=true]{background:var(--gold);color:#0e2a3d;box-shadow:none}
 #status{color:var(--mute);margin:0}
 @media (prefers-reduced-motion:reduce){.car{transition:none}}
 </style>
@@ -719,6 +724,21 @@ function isRetired(key) {
   return new Set(rawEntries.filter(e => e.game === key && e.date >= from && e.date <= today()).map(e => slug(e.player))).size < 2;
 }
 const activeLinks = () => GAME_LINKS.filter(g => !isRetired(g.key));
+// ---- Thumbs up / down: one vote per player per game, changeable any time ----
+let votes = [], votesOn = false;      // stays off (buttons hidden) until the database rules allow it
+function voteHtml(key, name) {
+  if (!votesOn || !me) return '';
+  const v = votes.filter(x => x.game === key), mine = v.find(x => slug(x.player) === slug(me))?.vote;
+  const b = (n, icon, word) => { const c = v.filter(x => x.vote === n).length;
+    return `<button type="button" class="vote" data-vg="${esc(key)}" data-vv="${n}" aria-pressed="${mine === n}" aria-label="Thumbs ${word} for ${esc(name)}, ${plural(c, 'vote')}">${icon} ${c}</button>`; };
+  return `<div class="votes">${b(1, '👍', 'up')}${b(-1, '👎', 'down')}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-vg]'); if (!b || !me || !db) return;
+  const game = b.dataset.vg, vote = +b.dataset.vv, ref = db.doc(`votes/${game}__${slug(me)}`);
+  try { await (b.getAttribute('aria-pressed') === 'true' ? ref.delete() : ref.set({ game, player: me, vote, at: Date.now() })); }
+  catch (err) { console.error(err); say("Couldn't save your vote. Try again.", 1); }
+});
 function renderGamePop() {
   const from = addDays(today(), -(gpDays - 1)), league = Object.keys(roster()).length || 1;
   const keys = new Set([...GAME_LINKS.map(g => g.key), ...rawEntries.filter(e => e.date >= addDays(today(), -41)).map(e => e.game)]);
@@ -736,7 +756,7 @@ function renderGamePop() {
       : (r.plays === topPlays && topPlays > 0) ? ['🔥 most played', 'var(--gold)'] : null;
     return `<li class="${r.retired ? 'retired' : ''}"><div class="gp-top"><b>${esc(r.name)}</b><span>${ago(r.last)}</span></div>
       <div class="gp-bar"><i><b style="width:${Math.min(100, r.players / league * 100).toFixed(0)}%;${tag && tag[0].startsWith('🫠') ? 'background:var(--acc)' : ''}"></b></i>${r.players} of ${league} players · ${plural(r.plays, 'play')}</div>
-      ${tag ? `<div class="gp-tag" style="color:${tag[1]}">${tag[0]}</div>` : ''}</li>`;
+      <div class="gp-foot">${tag ? `<div class="gp-tag" style="color:${tag[1]}">${tag[0]}</div>` : '<span></span>'}${voteHtml(r.k, r.name)}</div></li>`;
   }).join('');
 }
 document.querySelector('.gtabs').addEventListener('click', e => {
@@ -918,7 +938,7 @@ function renderGames(st) {
         <span class="r">${r.rank}</span><span class="p">${esc(r.player)}</span><span class="s">${esc(r.display ?? r.score)}</span>
         <button class="x" type="button" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.player)}'s ${esc(g.name)} score">×</button>
         ${cleanRaw(r.raw, g.key, r.display) ? `<div class="raw">${esc(cleanRaw(r.raw, g.key, r.display))}</div>` : ''}</li>`).join('')}</ol>
-      ${waiting.length ? `<div class="wait">Waiting on: ${waiting.map(esc).join(', ')}</div>` : ''}</article>`;
+      ${waiting.length ? `<div class="wait">Waiting on: ${waiting.map(esc).join(', ')}</div>` : ''}${votesOn && me ? `<div class="wait rate"><span>Your verdict on ${esc(g.name)}?</span>${voteHtml(g.key, g.name)}</div>` : ''}</article>`;
   }).join('') + sealedHtml;
 }
 
@@ -1403,6 +1423,10 @@ function startData() {
     for (const d of snap.docs) { const g = d.data(); if (g?.name) games[d.id] = { name: String(g.name), higher: g.higher !== false }; }
     render();
   }, () => {});
+  db.collection('votes').onSnapshot(snap => {
+    votesOn = true; votes = snap.docs.map(d => d.data()).filter(v => v.game && v.player && (v.vote === 1 || v.vote === -1));
+    render();
+  }, () => { votesOn = false; });
   db.collection('people').onSnapshot(snap => {
     people = {};
     for (const d of snap.docs) { const p = d.data(); if (p?.name) people[d.id] = String(p.name); }
