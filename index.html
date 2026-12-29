@@ -242,7 +242,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
         <li><b>Wordle:</b> hard mode only (the * after your score).</li>
         <li><b>Trickster 500:</b> fewest hands wins; same hands, higher score wins. Only games you won count.</li>
         <li><b>Thumbs:</b> one vote per person per game. Tap again to take it back. Votes don't change points or retire a game.</li>
-        <li><b>Heat and retired games:</b> heat is the share of active players playing a game, with recent days counting more (half as much every 7 days). Below 15%, a game drops off Still to play until enough people play it again. New games are safe for 14 days. The Games panel shows every game's heat and whether it's heating up or cooling off.</li>
+        <li><b>Heat and retired games:</b> heat is the share of active players playing a game, with recent days counting more (half as much every 7 days). Below 30%, a game drops off Still to play until enough people play it again. New games are safe for 7 days. The Games panel shows every game's heat and whether it's heating up or cooling off.</li>
         <li><b>One score per game per day.</b> First honest try only. No replays.</li>
       </ul>
     </details>
@@ -267,7 +267,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="panel gamespop"><h2>GAMES</h2>
       <div class="gtabs" role="group" aria-label="Time range"><button type="button" data-gd="7" aria-pressed="true">7 DAYS</button><button type="button" data-gd="30" aria-pressed="false">30 DAYS</button></div>
       <ul id="gamePop"></ul>
-      <p class="how" style="margin:0">Heat = how much of the league is playing a game lately. Last week counts half as much as today, the week before a quarter. Below 15% a game is retired from Still to play until it warms back up. New games are safe for 14 days.</p>
+      <p class="how" style="margin:0">Heat = how much of the league is playing a game lately. Last week counts half as much as today, the week before a quarter. Below 30% a game is retired from Still to play until it warms back up. New games are safe for 7 days.</p>
     </div>
     <div class="panel records"><h2>RECORDS</h2><p class="how" style="margin:0">Best in the last 6 weeks</p><ul id="records"></ul></div>
   </section>
@@ -707,8 +707,9 @@ $('ammoNext').addEventListener('click', () => { if (!ammoNow.length) return; adv
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', startAmmo); } catch {}
 
 // ---- Game popularity + auto-retire ----
-const TRIAL_DAYS = 14;      // a newly added game can't be retired this soon
-const RETIRE_HEAT = 15;     // retired below this heat. One person playing daily in a league of 8 tops out around 13
+const TRIAL_DAYS = 7;       // a newly added game can't be retired this soon
+const RETIRE_HEAT = 30;     // retired below this heat: roughly 3 in 10 active players
+const LOW_HEAT = 40;        // on life support below this
 let gpDays = 7;
 function lastPlayed(key) { let d = ''; for (const e of rawEntries) if (e.game === key && e.date > d) d = e.date; return d; }
 function isNew(key) { const g = GAME_LINKS.find(x => x.key === key); return !!g?.added && g.added > addDays(today(), -TRIAL_DAYS); }
@@ -775,10 +776,10 @@ function renderGamePop() {
   $('gamePop').innerHTML = rows.map(r => {
     const tag = r.retired ? [`💤 retired · back at ${RETIRE_HEAT}% heat`, 'var(--mute)']
       : r.fresh ? ['✨ new', 'var(--grn)']
-      : r.heat < 25 ? ['🫠 on life support', 'var(--acc)']
+      : r.heat < LOW_HEAT ? ['🫠 on life support', 'var(--acc)']
       : (r.heat === top && top > 0) ? ['🔥 hottest', 'var(--gold)'] : null;
     return `<li class="${r.retired ? 'retired' : ''}"><div class="gp-top"><b>${esc(r.name)}</b><span>${ago(r.last)}</span></div>
-      <div class="gp-bar"><i><b style="width:${r.heat.toFixed(0)}%;background:var(--${r.retired ? 'mute' : r.heat < 25 ? 'acc' : r.heat < 50 ? 'gold' : 'sup'})"></b></i><b class="gp-heat">${r.heat.toFixed(0)}% heat</b></div>
+      <div class="gp-bar"><i><b style="width:${r.heat.toFixed(0)}%;background:var(--${r.retired ? 'mute' : r.heat < LOW_HEAT ? 'acc' : r.heat < 60 ? 'gold' : 'sup'})"></b></i><b class="gp-heat">${r.heat.toFixed(0)}% heat</b></div>
       <div class="gp-sub">${r.retired ? '' : r.trend === 'up' ? '📈 heating up · ' : r.trend === 'down' ? '📉 cooling off · ' : ''}${r.players} of ${league} players · ${plural(r.plays, 'play')}</div>
       <div class="gp-foot">${tag ? `<div class="gp-tag" style="color:${tag[1]}">${tag[0]}</div>` : '<span></span>'}${voteHtml(r.k, r.name)}</div></li>`;
   }).join('');
